@@ -1,0 +1,130 @@
+import { z } from "zod";
+import {
+  registerDeveloper as createDeveloper,
+  registerEmployer as createEmployer,
+  loginUser,
+} from "../services/auth.service.js";
+import { generateToken } from "../utils/jwt.js";
+
+const passwordSchema = z
+  .string()
+  .min(8, "Password must contain at least 8 characters.")
+  .max(72)
+  .refine(
+    (password) => Buffer.byteLength(password, "utf8") <= 72,
+    "Password must not exceed 72 bytes.",
+  );
+
+const commonSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  email: z
+    .string()
+    .trim()
+    .email()
+    .transform((value) => value.toLowerCase()),
+  password: passwordSchema,
+});
+
+const developerSchema = commonSchema;
+
+const employerSchema = commonSchema.extend({
+  companyName: z.string().trim().min(2).max(120),
+});
+
+const loginSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email()
+    .transform((value) => value.toLowerCase()),
+  password: z.string().min(1),
+});
+
+const validate = (schema, body, res) => {
+  const result = schema.safeParse(body);
+
+  if (!result.success) {
+    res.status(400).json({
+      message: "Validation failed.",
+      errors: result.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+
+    return null;
+  }
+
+  return result.data;
+};
+
+const sendAuthResponse = (res, user, status = 200) => {
+  const accessToken = generateToken(user);
+
+  return res.status(status).json({
+    user,
+    accessToken,
+    tokenType: "Bearer",
+    expiresIn: 3600,
+  });
+};
+
+export const registerDeveloper = async (req, res, next) => {
+  const data = validate(developerSchema, req.body, res);
+  if (!data) return;
+
+  try {
+    const user = await createDeveloper(data);
+    return sendAuthResponse(res, user, 201);
+  } catch (error) {
+    if (error.code === "P2002") {
+      return res.status(409).json({
+        message: "An account with this email already exists.",
+      });
+    }
+
+    next(error);
+  }
+};
+
+export const registerEmployer = async (req, res, next) => {
+  const data = validate(employerSchema, req.body, res);
+  if (!data) return;
+
+  try {
+    const user = await createEmployer(data);
+    return sendAuthResponse(res, user, 201);
+  } catch (error) {
+    if (error.code === "P2002") {
+      return res.status(409).json({
+        message: "An account with this email already exists.",
+      });
+    }
+
+    next(error);
+  }
+};
+
+export const login = async (req, res, next) => {
+  const data = validate(loginSchema, req.body, res);
+  if (!data) return;
+
+  try {
+    const user = await loginUser(data);
+    return sendAuthResponse(res, user);
+  } catch (error) {
+    if (error.status === 401) {
+      return res.status(401).json({
+        message: "Invalid email or password.",
+      });
+    }
+
+    next(error);
+  }
+};
+
+export const getCurrentUser = (req, res) => {
+  return res.json({
+    user: req.user,
+  });
+};
