@@ -1,181 +1,278 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { getJobs } from "../utils/jobStorage";
-import { saveCV } from "../utils/cvStorage";
+import { useAuth } from "../context/AuthContext";
+import { getJobById } from "../utils/jobApi";
+import { submitApplication } from "../utils/applicationApi";
 import "../App.css";
 
 export default function ApplyPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const jobs = getJobs();
+  const { user, logout } = useAuth();
 
-  const job = jobs.find((item) => item.id === id);
-
-  const [formData, setFormData] = useState({
-    fullName: "",
-    email: "",
-    experience: "",
-    coverLetter: "",
-  });
-
+  const [job, setJob] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [error, setError] = useState("");
+  const [coverLetter, setCoverLetter] = useState("");
   const [cv, setCv] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  if (!job) {
-    return (
-      <main className="job-details-page">
-        <h1>Job not found</h1>
-        <Link to="/jobs">Back to jobs</Link>
-      </main>
-    );
-  }
+  useEffect(() => {
+    let active = true;
 
-  const handleChange = (event) => {
-    setFormData({
-      ...formData,
-      [event.target.name]: event.target.value,
-    });
-  };
+    async function loadJob() {
+      setLoading(true);
+      setLoadError("");
+      setJob(null);
+      setError("");
+      setCv(null);
+      setCoverLetter("");
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+      try {
+        const data = await getJobById(id);
 
-    if (!cv) {
-      alert("Please upload your CV.");
+        if (active) {
+          setJob(data);
+        }
+      } catch (error) {
+        if (active) {
+          setLoadError(
+            error.message || "Unable to load this vacancy."
+          );
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadJob();
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  function handleFileChange(event) {
+    const file = event.target.files[0] || null;
+
+    setError("");
+    setCv(null);
+
+    if (!file) return;
+
+    if (
+      !file.name.toLowerCase().endsWith(".pdf") ||
+      (file.type && file.type !== "application/pdf")
+    ) {
+      setError("Please upload a PDF file.");
+      event.target.value = "";
       return;
     }
 
-    if (cv.size > 5 * 1024 * 1024) {
-      alert("Your CV must be 5 MB or smaller.");
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Your CV must be 5 MB or smaller.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size === 0) {
+      setError("Your CV file is empty.");
+      event.target.value = "";
+      return;
+    }
+
+    setCv(file);
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    if (isSubmitting) return;
+
+    setError("");
+
+    if (!user || user.role !== "candidate") {
+      setError("Please sign in with a candidate account.");
+      return;
+    }
+
+    if (!cv) {
+      setError("Please upload your CV.");
+      return;
+    }
+
+    if (!job || job.id !== id) {
+      setError("This vacancy is unavailable.");
       return;
     }
 
     setIsSubmitting(true);
 
-    const applicationId = crypto.randomUUID();
-
-    const application = {
-      id: applicationId,
-      jobId: job.id,
-      jobRole: job.role,
-      company: job.company,
-      ...formData,
-      cvName: cv.name,
-      cvStored: true,
-      status: "Submitted",
-      appliedAt: new Date().toISOString(),
-    };
-
     try {
-      await saveCV(applicationId, cv);
+      await submitApplication(job.id, cv, coverLetter);
 
-      const storedApplications = JSON.parse(
-        localStorage.getItem("devhire-applications") || "[]",
-      );
-
-      const existingApplications = Array.isArray(storedApplications)
-        ? storedApplications
-        : [];
-
-      localStorage.setItem(
-        "devhire-applications",
-        JSON.stringify([...existingApplications, application]),
-      );
-
-      navigate("/applications");
+      navigate("/applications", {
+        replace: true,
+      });
     } catch (error) {
-      console.error("Error submitting application:", error);
-      alert("We couldn't save your CV. Please try again with a smaller file.");
+      if (error.status === 401) {
+        logout();
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      if (error.status === 409) {
+        setError("You have already applied for this vacancy.");
+        return;
+      }
+
+      setError(
+        error.message ||
+          "Unable to submit your application. Please try again."
+      );
     } finally {
       setIsSubmitting(false);
     }
-  };
+  }
+
+  if (loading) {
+    return (
+      <main className="job-details-page">
+        <section className="job-details">
+          <h1>Loading opportunity...</h1>
+          <p>Please wait while we retrieve the vacancy.</p>
+
+          <Link to="/jobs" className="back-link">
+            Back to jobs
+          </Link>
+        </section>
+      </main>
+    );
+  }
+
+  if (loadError || !job || job.id !== id) {
+    return (
+      <main className="job-details-page">
+        <section className="job-details">
+          <h1>Job unavailable</h1>
+
+          <p role="alert">
+            {loadError || "This opportunity is no longer available."}
+          </p>
+
+          <Link to="/jobs" className="back-link">
+            Back to jobs
+          </Link>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="job-details-page">
       <section className="job-details">
         <Link to={`/jobs/${job.id}`} className="back-link">
-          ← Back to job details
+          &larr; Back to job details
         </Link>
 
-        <span className="section-kicker">DEVHIRE APPLICATION</span>
+        <span className="section-kicker">
+          DEVHIRE APPLICATION
+        </span>
 
         <h1>Apply for {job.role}</h1>
 
         <p className="company-name">
-          {job.company} · {job.location}
+          {job.company} &middot; {job.location}
         </p>
 
-        <form className="application-form" onSubmit={handleSubmit}>
+        <form
+          className="application-form"
+          onSubmit={handleSubmit}
+        >
           <label htmlFor="fullName">Full name</label>
+
           <input
             id="fullName"
             name="fullName"
-            value={formData.fullName}
-            onChange={handleChange}
-            placeholder="Your full name"
-            required
+            value={user?.name || ""}
+            readOnly
           />
 
           <label htmlFor="email">Email address</label>
+
           <input
             id="email"
             name="email"
             type="email"
-            value={formData.email}
-            onChange={handleChange}
-            placeholder="you@example.com"
-            required
+            value={user?.email || ""}
+            readOnly
           />
-
-          <label htmlFor="experience">Years of experience</label>
-          <select
-            id="experience"
-            name="experience"
-            value={formData.experience}
-            onChange={handleChange}
-            required
-          >
-            <option value="">Select experience</option>
-            <option value="Less than 1 year">Less than 1 year</option>
-            <option value="1–2 years">1–2 years</option>
-            <option value="3–5 years">3–5 years</option>
-            <option value="5+ years">5+ years</option>
-          </select>
 
           <label htmlFor="cv">
-            Upload your CV (PDF, DOC or DOCX · Max 5 MB)
+            Upload your CV (PDF - Max 5 MB)
           </label>
+
           <input
             id="cv"
+            name="cv"
             type="file"
-            accept=".pdf,.doc,.docx"
-            onChange={(event) => setCv(event.target.files[0] || null)}
+            accept=".pdf,application/pdf"
+            onChange={handleFileChange}
+            disabled={isSubmitting}
             required
           />
 
-          <label htmlFor="coverLetter">Cover letter</label>
+          {cv && (
+            <p className="company-name">
+              Selected: {cv.name} &middot;{" "}
+              {(cv.size / 1024).toFixed(1)} KB
+            </p>
+          )}
+
+          <label htmlFor="coverLetter">
+            Cover letter (optional)
+          </label>
+
           <textarea
             id="coverLetter"
             name="coverLetter"
-            value={formData.coverLetter}
-            onChange={handleChange}
+            value={coverLetter}
+            onChange={(event) =>
+              setCoverLetter(event.target.value)
+            }
             placeholder="Tell the employer why you're a good fit..."
             rows="6"
+            maxLength={10000}
+            disabled={isSubmitting}
           />
+
+          <p className="company-name">
+            {coverLetter.length.toLocaleString()} / 10,000 characters
+          </p>
+
+          {error && (
+            <p className="feedback" role="alert">
+              {error}
+            </p>
+          )}
 
           <button
             className="apply-button"
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || !cv}
           >
-            {isSubmitting ? "Submitting..." : "Submit application ↗"}
+            {isSubmitting
+              ? "Submitting..."
+              : "Submit application"}
           </button>
         </form>
 
         <p className="demo-note">
-          Demo application only. Your application and CV are stored locally in
-          this browser and are not sent to an external employer.
+          Your account name, email address, CV and cover letter
+          will be shared with the employer for recruitment purposes.
         </p>
       </section>
     </main>

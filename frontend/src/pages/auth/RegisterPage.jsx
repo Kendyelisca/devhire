@@ -16,7 +16,7 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     setError("");
 
@@ -31,7 +31,7 @@ export default function RegisterPage() {
     }
 
     try {
-      const newUser = register({
+      const newUser = await register({
         name,
         email,
         password,

@@ -1,20 +1,68 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "../App.css";
-import { getJobs } from "../utils/jobStorage";
+import { getJobs } from "../utils/jobApi";
+import sampleJobs from "../data/jobs";
+
+const demoJobs = sampleJobs.map((job) => ({
+  ...job,
+  isDemo: true,
+}));
 
 function JobsPage() {
+  const navigate = useNavigate();
+
+  const [jobs, setJobs] = useState(demoJobs);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
   const [query, setQuery] = useState("");
   const [selectedType, setSelectedType] = useState("All");
   const [selectedEmployment, setSelectedEmployment] = useState("All");
-  const navigate = useNavigate();
-  const jobs = getJobs();
+
   const [sortBy, setSortBy] = useState("recommended");
   const [activeTab, setActiveTab] = useState("all");
+
   const [savedJobs, setSavedJobs] = useState(() => {
-    const storedJobs = localStorage.getItem("devhire-saved-jobs");
-    return storedJobs ? JSON.parse(storedJobs) : [];
+    try {
+      const storedJobs = JSON.parse(
+        localStorage.getItem("devhire-saved-jobs") || "[]",
+      );
+
+      return Array.isArray(storedJobs) ? storedJobs : [];
+    } catch {
+      return [];
+    }
   });
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadJobs() {
+      try {
+        const publishedJobs = await getJobs();
+
+        if (active) {
+          setJobs([...publishedJobs, ...demoJobs]);
+        }
+      } catch (error) {
+        if (active) {
+          setError(error.message || "Unable to load published jobs.");
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadJobs();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     localStorage.setItem("devhire-saved-jobs", JSON.stringify(savedJobs));
   }, [savedJobs]);
@@ -27,17 +75,23 @@ function JobsPage() {
     );
   };
 
+  const availableSavedJobs = jobs.filter((job) => savedJobs.includes(job.id));
+
   const filteredJobs = jobs.filter((job) => {
     const matchesTab = activeTab === "all" || savedJobs.includes(job.id);
+
     const searchTerms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
     const searchableText = [
       job.role,
       job.company,
       job.location,
+      job.geographicLocation,
       job.type,
+      job.experienceLevel,
       ...job.tags,
     ]
+      .filter(Boolean)
       .join(" ")
       .toLowerCase();
 
@@ -47,7 +101,7 @@ function JobsPage() {
 
     const matchesType =
       selectedType === "All" ||
-      job.location.toLowerCase().includes(selectedType.toLowerCase());
+      job.location.toLowerCase() === selectedType.toLowerCase();
 
     const matchesEmployment =
       selectedEmployment === "All" ||
@@ -56,19 +110,39 @@ function JobsPage() {
     return matchesSearch && matchesType && matchesEmployment && matchesTab;
   });
 
-  const sortedJobs = [...filteredJobs].sort((a, b) => {
-    if (sortBy === "salary-high") {
-      const salaryA = Number(a.salary.match(/\d+(?:\.\d+)?/)?.[0] ?? 0);
-      const salaryB = Number(b.salary.match(/\d+(?:\.\d+)?/)?.[0] ?? 0);
-
-      return salaryB - salaryA;
+  const getSalaryValue = (job) => {
+    if (job.salaryMin != null) {
+      return Number(job.salaryMin);
     }
 
-    if (sortBy === "salary-low") {
-      const salaryA = Number(a.salary.match(/\d+(?:\.\d+)?/)?.[0] ?? 0);
-      const salaryB = Number(b.salary.match(/\d+(?:\.\d+)?/)?.[0] ?? 0);
+    const salary = String(job.salary || "").replace(/,/g, "");
 
-      return salaryA - salaryB;
+    const match = salary.match(/(\d+(?:\.\d+)?)\s*([kK])?/);
+
+    if (!match) return null;
+
+    const amount = Number(match[1]);
+
+    return match[2] ? amount * 1000 : amount;
+  };
+
+  const sortedJobs = [...filteredJobs].sort((a, b) => {
+    if (sortBy === "newest") {
+      return (
+        new Date(b.createdAt || 0).getTime() -
+        new Date(a.createdAt || 0).getTime()
+      );
+    }
+
+    if (sortBy === "salary-high" || sortBy === "salary-low") {
+      const salaryA = getSalaryValue(a);
+      const salaryB = getSalaryValue(b);
+
+      if (salaryA === null && salaryB === null) return 0;
+      if (salaryA === null) return 1;
+      if (salaryB === null) return -1;
+
+      return sortBy === "salary-high" ? salaryB - salaryA : salaryA - salaryB;
     }
 
     return 0;
@@ -93,6 +167,7 @@ function JobsPage() {
           <Link className="btn btn-ghost" to="/">
             Home
           </Link>
+
           <span className="section-kicker">YOUR NEXT MOVE</span>
         </div>
       </header>
@@ -102,10 +177,12 @@ function JobsPage() {
           <div className="section-heading">
             <div>
               <span className="section-kicker">THE DEVHIRE JOB BOARD</span>
+
               <h1>
                 Find your next{" "}
                 <span className="gradient-text">opportunity.</span>
               </h1>
+
               <p>
                 Explore developer roles, discover new teams, and find work that
                 matches your skills.
@@ -138,6 +215,7 @@ function JobsPage() {
               </button>
             )}
           </form>
+
           <div className="job-filters" aria-label="Filter jobs by work type">
             {["All", "Remote", "Hybrid", "On-site"].map((type) => (
               <button
@@ -158,7 +236,14 @@ function JobsPage() {
             className="job-filters"
             aria-label="Filter jobs by employment type"
           >
-            {["All", "Full-time", "Contract"].map((type) => (
+            {[
+              "All",
+              "Full-time",
+              "Part-time",
+              "Contract",
+              "Freelance",
+              "Internship",
+            ].map((type) => (
               <button
                 key={type}
                 type="button"
@@ -187,7 +272,7 @@ function JobsPage() {
               className={activeTab === "saved" ? "active" : ""}
               onClick={() => setActiveTab("saved")}
             >
-              Saved Jobs ({savedJobs.length})
+              Saved Jobs ({availableSavedJobs.length})
             </button>
           </div>
 
@@ -200,18 +285,44 @@ function JobsPage() {
               onChange={(event) => setSortBy(event.target.value)}
             >
               <option value="recommended">Recommended</option>
-              <option value="salary-high">Salary: highest to lowest</option>
-              <option value="salary-low">Salary: lowest to highest</option>
+
+              <option value="newest">Recently published</option>
+
+              <option value="salary-high">
+                Listed salary: highest to lowest
+              </option>
+
+              <option value="salary-low">
+                Listed salary: lowest to highest
+              </option>
             </select>
           </div>
 
+          {sortBy.startsWith("salary-") && (
+            <p className="demo-note">
+              Salary sorting uses listed amounts without currency conversion or
+              pay-period adjustment.
+            </p>
+          )}
+
+          {error && (
+            <p className="create-job-error" role="alert">
+              {error} Only sample listings are currently available.
+            </p>
+          )}
+
           <p className="search-summary" aria-live="polite">
-            {sortedJobs.length}{" "}
-            {sortedJobs.length === 1 ? "opportunity" : "opportunities"} found
+            {loading
+              ? "Loading opportunities..."
+              : `${sortedJobs.length} ${
+                  sortedJobs.length === 1 ? "opportunity" : "opportunities"
+                } found`}
           </p>
 
           <div className="job-grid">
-            {sortedJobs.length > 0 ? (
+            {loading ? (
+              <p className="no-results">Loading the latest opportunities...</p>
+            ) : sortedJobs.length > 0 ? (
               sortedJobs.map((job) => (
                 <article className="job-card" key={job.id}>
                   <div className="job-card-top">
@@ -251,15 +362,23 @@ function JobsPage() {
                     {job.company} <span>·</span> {job.location}
                   </p>
 
+                  {job.geographicLocation && (
+                    <p className="company-name">{job.geographicLocation}</p>
+                  )}
+
                   <div className="job-tags">
-                    {job.tags.map((tag) => (
-                      <span key={tag}>{tag}</span>
+                    {job.tags.map((tag, index) => (
+                      <span key={`${tag}-${index}`}>{tag}</span>
                     ))}
                   </div>
 
+                  {job.isDemo && <p className="demo-note">Sample listing</p>}
+
                   <div className="job-card-bottom">
                     <strong>{job.salary}</strong>
+
                     <button
+                      type="button"
                       className="apply-button"
                       aria-label={`View ${job.role} at ${job.company}`}
                       onClick={() => navigate(`/jobs/${job.id}`)}
@@ -271,8 +390,8 @@ function JobsPage() {
               ))
             ) : (
               <p className="no-results">
-                {activeTab === "saved" && savedJobs.length === 0
-                  ? "You haven't saved any jobs yet. Click the heart on a job to save it!"
+                {activeTab === "saved" && availableSavedJobs.length === 0
+                  ? "You haven't saved any available jobs yet."
                   : activeTab === "saved"
                     ? "No saved jobs match your current search or filters."
                     : "No matching jobs yet. Try a different keyword."}
@@ -281,8 +400,9 @@ function JobsPage() {
           </div>
 
           <p className="demo-note">
-            Demo listings only — these are sample opportunities, not verified
-            vacancies.
+            Listings marked as samples are demonstration opportunities, not
+            verified vacancies. Employer-published listings are not
+            independently verified by DevHire.
           </p>
 
           <p>

@@ -1,199 +1,387 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { getJobs } from "../../utils/jobStorage";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import {
+  getEmployerApplications,
+  updateApplicationStatus,
+  downloadApplicationCV,
+  APPLICATION_STATUS_LABELS,
+  APPLICATION_STATUS_TRANSITIONS,
+} from "../../utils/applicationApi";
 import "../../App.css";
-import { getCV } from "../../utils/cvStorage";
-
-const APPLICATIONS_KEY = "devhire-applications";
-
-function getStoredApplications() {
-  try {
-    const stored = JSON.parse(localStorage.getItem(APPLICATIONS_KEY) || "[]");
-
-    return Array.isArray(stored) ? stored : [];
-  } catch (error) {
-    console.error("Error loading applications:", error);
-    return [];
-  }
-}
 
 export default function EmployerApplicationsPage() {
-  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
 
-  const employerJobs = getJobs().filter(
-    (job) => job.isEmployerCreated && job.employerId === user.id,
-  );
+  const [applications, setApplications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [updatingId, setUpdatingId] = useState(null);
+  const [downloadingId, setDownloadingId] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [statusFilter, setStatusFilter] = useState("ALL");
 
-  const employerJobIds = new Set(employerJobs.map((job) => job.id));
+  useEffect(() => {
+    let active = true;
 
-  const [applications, setApplications] = useState(() =>
-    getStoredApplications()
-      .filter((application) => employerJobIds.has(application.jobId))
-      .sort(
-        (a, b) =>
-          new Date(b.appliedAt || 0).getTime() -
-          new Date(a.appliedAt || 0).getTime(),
-      ),
-  );
+    async function loadApplications() {
+      setLoading(true);
+      setError("");
+      setApplications([]);
 
-  const handleStatusChange = (applicationId, newStatus) => {
-    const allApplications = getStoredApplications();
+      try {
+        const data = await getEmployerApplications();
 
-    const belongsToEmployer = allApplications.some(
-      (application) =>
-        application.id === applicationId &&
-        employerJobIds.has(application.jobId),
-    );
+        if (active) {
+          setApplications(data);
+        }
+      } catch (error) {
+        if (!active) return;
 
-    if (!belongsToEmployer) return;
+        if (error.status === 401) {
+          logout();
+          navigate("/login", { replace: true });
+          return;
+        }
 
-    const updatedApplications = allApplications.map((application) =>
-      application.id === applicationId && employerJobIds.has(application.jobId)
-        ? { ...application, status: newStatus }
-        : application,
-    );
+        setError(
+          error.message || "Unable to load applications."
+        );
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
 
-    localStorage.setItem(APPLICATIONS_KEY, JSON.stringify(updatedApplications));
+    loadApplications();
 
-    setApplications((currentApplications) =>
-      currentApplications.map((application) =>
-        application.id === applicationId
-          ? { ...application, status: newStatus }
-          : application,
-      ),
-    );
-  };
+    return () => {
+      active = false;
+    };
+  }, [user?.id, refreshKey, navigate]);
 
-  const handleDownloadCV = async (application) => {
+  async function handleStatusChange(application, status) {
+    if (updatingId || status === application.status) return;
+
+    const allowedStatuses =
+      APPLICATION_STATUS_TRANSITIONS[application.status] || [];
+
+    if (!allowedStatuses.includes(status)) {
+      setError("This status transition is not allowed.");
+      return;
+    }
+
+    if (["HIRED", "REJECTED"].includes(status)) {
+      const confirmed = window.confirm(
+        `Mark ${application.fullName} as ${
+          APPLICATION_STATUS_LABELS[status]
+        }? This decision cannot be reversed.`
+      );
+
+      if (!confirmed) return;
+    }
+
+    setUpdatingId(application.id);
+    setError("");
+    setMessage("");
+
     try {
-      const file = await getCV(application.id);
+      await updateApplicationStatus(application.id, status);
 
-      if (!file) {
-        alert("CV file not found. The candidate may need to upload it again.");
+      setApplications((current) =>
+        current.map((item) =>
+          item.id === application.id
+            ? {
+                ...item,
+                status,
+                statusLabel: APPLICATION_STATUS_LABELS[status],
+              }
+            : item
+        )
+      );
+
+      setMessage("Application status updated successfully.");
+    } catch (error) {
+      if (error.status === 401) {
+        logout();
+        navigate("/login", { replace: true });
         return;
       }
 
-      const fileUrl = URL.createObjectURL(file);
-      const downloadLink = document.createElement("a");
-
-      downloadLink.href = fileUrl;
-      downloadLink.download = application.cvName || "candidate-cv";
-
-      document.body.appendChild(downloadLink);
-      downloadLink.click();
-      downloadLink.remove();
-
-      URL.revokeObjectURL(fileUrl);
-    } catch (error) {
-      console.error("Error downloading CV:", error);
-      alert("Unable to download this CV. Please try again.");
+      setError(
+        error.message || "Unable to update application status."
+      );
+    } finally {
+      setUpdatingId(null);
     }
-  };
+  }
+
+  async function handleDownloadCV(application) {
+    if (downloadingId) return;
+
+    setDownloadingId(application.id);
+    setError("");
+
+    try {
+      await downloadApplicationCV(
+        application.id,
+        application.cvName || "candidate-cv.pdf"
+      );
+    } catch (error) {
+      if (error.status === 401) {
+        logout();
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      setError(error.message || "Unable to download CV.");
+    } finally {
+      setDownloadingId(null);
+    }
+  }
+
+  const filteredApplications = applications.filter(
+    (application) =>
+      statusFilter === "ALL" ||
+      application.status === statusFilter
+  );
 
   return (
     <main className="employer-dashboard">
       <header className="employer-header">
         <div>
-          <Link to="/" className="brand">
+          <Link to="/employer" className="brand">
             <span className="brand-icon">&lt;/&gt;</span>
             <span>
               dev<span className="brand-accent">hire</span>
             </span>
           </Link>
+
           <p>Employer workspace</p>
         </div>
 
         <Link to="/employer" className="btn btn-ghost">
-          ← Dashboard
+          &larr; Dashboard
         </Link>
       </header>
 
       <section className="create-job-heading">
-        <span className="section-kicker">EMPLOYER WORKSPACE</span>
+        <span className="section-kicker">
+          EMPLOYER WORKSPACE
+        </span>
+
         <h1>Manage applications.</h1>
-        <p>Review candidates and keep track of your recruitment process.</p>
+
+        <p>
+          Review candidates and keep track of your recruitment
+          process.
+        </p>
       </section>
 
       <section className="employer-content">
         <div className="employer-section-heading">
           <div>
             <h2>All applications</h2>
+
             <p>
               {applications.length}{" "}
-              {applications.length === 1 ? "application" : "applications"}{" "}
-              received
+              {applications.length === 1
+                ? "application"
+                : "applications"} received
             </p>
           </div>
+
+          <button
+            type="button"
+            className="btn btn-ghost"
+            disabled={
+              loading ||
+              Boolean(updatingId) ||
+              Boolean(downloadingId)
+            }
+            onClick={() => setRefreshKey((current) => current + 1)}
+          >
+            Refresh
+          </button>
         </div>
 
-        {applications.length === 0 ? (
+        {message && (
+          <p className="feedback" role="status">
+            {message}
+          </p>
+        )}
+
+        {error && (
+          <p className="feedback" role="alert">
+            {error}
+          </p>
+        )}
+
+        {!loading && applications.length > 0 && (
+          <div className="application-form">
+            <label htmlFor="statusFilter">
+              Filter by application status
+            </label>
+
+            <select
+              id="statusFilter"
+              value={statusFilter}
+              onChange={(event) =>
+                setStatusFilter(event.target.value)
+              }
+            >
+              <option value="ALL">All statuses</option>
+
+              {Object.entries(APPLICATION_STATUS_LABELS).map(
+                ([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                )
+              )}
+            </select>
+          </div>
+        )}
+
+        {loading ? (
           <div className="employer-empty-state">
-            <h3>No applications yet</h3>
-            <p>
-              Applications submitted for your published jobs will appear here.
-            </p>
-            <Link to="/employer/jobs" className="btn btn-primary">
-              View your jobs
-            </Link>
+            <h3>Loading applications...</h3>
+            <p>Please wait while we retrieve your candidates.</p>
+          </div>
+        ) : applications.length === 0 ? (
+          !error && (
+            <div className="employer-empty-state">
+              <h3>No applications yet</h3>
+
+              <p>
+                Applications submitted for your published jobs
+                will appear here.
+              </p>
+
+              <Link
+                to="/employer/jobs"
+                className="btn btn-primary"
+              >
+                View your jobs
+              </Link>
+            </div>
+          )
+        ) : filteredApplications.length === 0 ? (
+          <div className="employer-empty-state">
+            <h3>No matching applications</h3>
+            <p>Try selecting another recruitment status.</p>
           </div>
         ) : (
           <div className="applications-list">
-            {applications.map((application) => (
-              <article className="application-card" key={application.id}>
-                <div>
-                  <h2>{application.fullName}</h2>
+            {filteredApplications.map((application) => {
+              const allowedStatuses =
+                APPLICATION_STATUS_TRANSITIONS[
+                  application.status
+                ] || [];
 
-                  <p className="company-name">
-                    {application.jobRole} · {application.company}
-                  </p>
+              return (
+                <article
+                  className="application-card"
+                  key={application.id}
+                >
+                  <div>
+                    <h2>{application.fullName}</h2>
 
-                  <p>Email: {application.email}</p>
-                  <p>Experience: {application.experience || "Not provided"}</p>
-                  <p>CV: {application.cvName || "Not provided"}</p>
-                  {application.cvStored && (
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={() => handleDownloadCV(application)}
-                    >
-                      ↓ Download CV
-                    </button>
-                  )}
-                  <p>
-                    Applied:{" "}
-                    {application.appliedAt
-                      ? new Date(application.appliedAt).toLocaleDateString()
-                      : "Date unavailable"}
-                  </p>
+                    <p className="company-name">
+                      {application.jobRole} &middot;{" "}
+                      {application.company}
+                    </p>
 
-                  {application.coverLetter && (
-                    <div>
-                      <h3>Cover letter</h3>
-                      <p>{application.coverLetter}</p>
-                    </div>
-                  )}
-                </div>
+                    <p>
+                      Email: {application.email || "Unavailable"}
+                    </p>
 
-                <div>
-                  <label>
-                    Application status
+                    <p>
+                      CV: {application.cvName || "Unavailable"}
+                    </p>
+
+                    {application.cvStored && (
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        disabled={Boolean(downloadingId)}
+                        onClick={() =>
+                          handleDownloadCV(application)
+                        }
+                      >
+                        {downloadingId === application.id
+                          ? "Downloading..."
+                          : "Download CV"}
+                      </button>
+                    )}
+
+                    <p>
+                      Applied:{" "}
+                      {application.appliedAt
+                        ? new Date(
+                            application.appliedAt
+                          ).toLocaleDateString()
+                        : "Unavailable"}
+                    </p>
+
+                    {application.coverLetter && (
+                      <div>
+                        <h3>Cover letter</h3>
+                        <p>{application.coverLetter}</p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor={`status-${application.id}`}>
+                      Application status
+                    </label>
+
                     <select
+                      id={`status-${application.id}`}
                       className="application-status"
-                      value={application.status || "Submitted"}
+                      value={application.status}
+                      disabled={
+                        Boolean(updatingId) ||
+                        allowedStatuses.length === 0
+                      }
                       onChange={(event) =>
-                        handleStatusChange(application.id, event.target.value)
+                        handleStatusChange(
+                          application,
+                          event.target.value
+                        )
                       }
                     >
-                      <option value="Submitted">Submitted</option>
-                      <option value="Shortlisted">Shortlisted</option>
-                      <option value="Hired">Hired</option>
-                      <option value="Rejected">Rejected</option>
+                      <option value={application.status}>
+                        {APPLICATION_STATUS_LABELS[
+                          application.status
+                        ] || application.status}
+                      </option>
+
+                      {allowedStatuses.map((status) => (
+                        <option key={status} value={status}>
+                          {APPLICATION_STATUS_LABELS[status]}
+                        </option>
+                      ))}
                     </select>
-                  </label>
-                </div>
-              </article>
-            ))}
+
+                    {allowedStatuses.length === 0 && (
+                      <p className="company-name">
+                        &#128274; This application is closed.
+                        Its status can no longer be changed.
+                      </p>
+                    )}
+
+                    {updatingId === application.id && (
+                      <p role="status">Updating status...</p>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>

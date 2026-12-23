@@ -1,28 +1,63 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "../../App.css";
-import { getJobs, deleteJob } from "../../utils/jobStorage";
-import { useAuth } from "../../context/AuthContext";
+import { getEmployerJobs, deleteJob } from "../../utils/jobApi";
 
 export default function ManageJobsPage() {
-  const { user } = useAuth();
+  const [jobs, setJobs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
 
-  const [jobs, setJobs] = useState(() =>
-    getJobs().filter(
-      (job) => job.isEmployerCreated && job.employerId === user.id,
-    ),
-  );
+  useEffect(() => {
+    let active = true;
 
-  const handleDelete = (jobId) => {
+    async function loadJobs() {
+      try {
+        const data = await getEmployerJobs();
+
+        if (active) {
+          setJobs(data);
+        }
+      } catch (error) {
+        if (active) {
+          setError(error.message || "Unable to load jobs.");
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadJobs();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleDelete = async (jobId) => {
+    if (deletingId) return;
+
     const confirmed = window.confirm(
-      "Are you sure you want to delete this job?",
+      "Are you sure you want to delete this job? It will no longer appear on the public job board.",
     );
 
     if (!confirmed) return;
 
-    deleteJob(jobId, user.id);
+    setDeletingId(jobId);
+    setError("");
 
-    setJobs((currentJobs) => currentJobs.filter((job) => job.id !== jobId));
+    try {
+      await deleteJob(jobId);
+
+      setJobs((currentJobs) => currentJobs.filter((job) => job.id !== jobId));
+    } catch (error) {
+      setError(error.message || "Unable to delete job.");
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -52,8 +87,12 @@ export default function ManageJobsPage() {
       <section className="employer-content">
         <div className="employer-section-heading">
           <div>
-            <h2>Published opportunities</h2>
-            <p>{jobs.length} jobs published</p>
+            <h2>Your opportunities</h2>
+            <p>
+              {loading
+                ? "Loading your jobs..."
+                : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"} listed`}
+            </p>
           </div>
 
           <Link to="/employer/jobs/new" className="btn btn-primary">
@@ -61,7 +100,18 @@ export default function ManageJobsPage() {
           </Link>
         </div>
 
-        {jobs.length > 0 ? (
+        {error && (
+          <p className="create-job-error" role="alert">
+            {error}
+          </p>
+        )}
+
+        {loading ? (
+          <div className="employer-empty-state">
+            <h3>Loading your jobs...</h3>
+            <p>Please wait while we retrieve your opportunities.</p>
+          </div>
+        ) : jobs.length > 0 ? (
           <div className="managed-jobs-list">
             {jobs.map((job) => (
               <article className="managed-job-card" key={job.id}>
@@ -70,12 +120,14 @@ export default function ManageJobsPage() {
 
                   <div>
                     <h3>{job.role}</h3>
+
                     <p>
                       {job.company} · {job.location}
                     </p>
+
                     <div className="job-tags">
-                      {job.tags.map((tag) => (
-                        <span key={tag}>{tag}</span>
+                      {job.tags.map((tag, index) => (
+                        <span key={`${tag}-${index}`}>{tag}</span>
                       ))}
                     </div>
                   </div>
@@ -84,30 +136,40 @@ export default function ManageJobsPage() {
                 <div className="managed-job-actions">
                   <span className="job-type">{job.type}</span>
 
-                  <Link to={`/jobs/${job.id}`} className="view-all">
-                    View ↗
-                  </Link>
+                  <span className="application-status">
+                    {job.status
+                      ? job.status.charAt(0) + job.status.slice(1).toLowerCase()
+                      : "Unknown"}
+                  </span>
+
+                  {job.status === "PUBLISHED" && (
+                    <Link to={`/jobs/${job.id}`} className="view-all">
+                      View ↗
+                    </Link>
+                  )}
 
                   <button
                     type="button"
                     className="delete-job-button"
+                    disabled={deletingId !== null}
                     onClick={() => handleDelete(job.id)}
                   >
-                    Delete
+                    {deletingId === job.id ? "Deleting..." : "Delete"}
                   </button>
                 </div>
               </article>
             ))}
           </div>
-        ) : (
+        ) : !error ? (
           <div className="employer-empty-state">
-            <h3>No published jobs yet</h3>
+            <h3>No jobs yet</h3>
             <p>Your published opportunities will appear here.</p>
+
             <Link to="/employer/jobs/new" className="btn btn-primary">
               Create your first job
             </Link>
           </div>
-        )}
+        ) : null}
       </section>
     </main>
   );

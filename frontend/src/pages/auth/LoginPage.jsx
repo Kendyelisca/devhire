@@ -10,12 +10,12 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     setError("");
 
     try {
-      const loggedInUser = login(email, password);
+      const loggedInUser = await login(email, password);
 
       navigate(
         loggedInUser.role === "employer" ? "/employer" : "/applications",

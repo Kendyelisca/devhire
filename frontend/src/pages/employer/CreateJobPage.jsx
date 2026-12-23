@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "../../App.css";
-import { createJob } from "../../utils/jobStorage";
+import { createJob } from "../../utils/jobApi";
 import { useAuth } from "../../context/AuthContext";
 
 export default function CreateJobPage() {
@@ -9,11 +9,13 @@ export default function CreateJobPage() {
   const { user } = useAuth();
 
   const [formData, setFormData] = useState({
-    company: "",
+    company: user?.company || "",
     role: "",
     type: "Full-time",
     location: "Remote",
     salary: "",
+    currency: "USD",
+    experienceLevel: "JUNIOR",
     tags: "",
     description: "",
     responsibilities: "",
@@ -21,6 +23,7 @@ export default function CreateJobPage() {
   });
 
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -31,12 +34,13 @@ export default function CreateJobPage() {
     }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
 
+    if (isSubmitting) return;
+
     if (
-      !formData.company.trim() ||
       !formData.role.trim() ||
       !formData.salary.trim() ||
       !formData.description.trim() ||
@@ -46,27 +50,16 @@ export default function CreateJobPage() {
       return;
     }
 
-    const newJob = {
-      ...formData,
-      employerId: user.id,
-      initials: formData.company.trim().charAt(0).toUpperCase(),
-      color: "purple",
-      tags: formData.tags
-        .split(",")
-        .map((tag) => tag.trim())
-        .filter(Boolean),
-      responsibilities: formData.responsibilities
-        .split("\n")
-        .map((item) => item.trim())
-        .filter(Boolean),
-      requirements: formData.requirements
-        .split("\n")
-        .map((item) => item.trim())
-        .filter(Boolean),
-    };
+    setIsSubmitting(true);
 
-    createJob(newJob);
-    navigate("/employer");
+    try {
+      await createJob(formData);
+      navigate("/employer");
+    } catch (error) {
+      setError(error.message || "Unable to publish job.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -103,13 +96,7 @@ export default function CreateJobPage() {
           <div className="employer-form-grid">
             <label>
               Company name *
-              <input
-                name="company"
-                value={formData.company}
-                onChange={handleChange}
-                placeholder="e.g. Acme Technologies"
-                required
-              />
+              <input name="company" value={user?.company || ""} readOnly />
             </label>
 
             <label>
@@ -155,6 +142,35 @@ export default function CreateJobPage() {
                 placeholder="e.g. $3k–$5k / month"
                 required
               />
+            </label>
+
+            <label>
+              Currency
+              <select
+                name="currency"
+                value={formData.currency}
+                onChange={handleChange}
+              >
+                <option value="USD">USD — US Dollar</option>
+                <option value="BRL">BRL — Brazilian Real</option>
+                <option value="EUR">EUR — Euro</option>
+                <option value="GBP">GBP — British Pound</option>
+              </select>
+            </label>
+
+            <label>
+              Experience level
+              <select
+                name="experienceLevel"
+                value={formData.experienceLevel}
+                onChange={handleChange}
+              >
+                <option value="ENTRY">Entry level</option>
+                <option value="JUNIOR">Junior</option>
+                <option value="MID">Mid-level</option>
+                <option value="SENIOR">Senior</option>
+                <option value="LEAD">Lead</option>
+              </select>
             </label>
 
             <label>
@@ -224,8 +240,12 @@ export default function CreateJobPage() {
             Cancel
           </Link>
 
-          <button type="submit" className="btn btn-primary">
-            Publish job ↗
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Publishing..." : "Publish job ↗"}
           </button>
         </div>
       </form>

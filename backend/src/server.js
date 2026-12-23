@@ -6,6 +6,7 @@ import { prisma } from "./config/prisma.js";
 import authRoutes from "./routes/auth.routes.js";
 import developerRoutes from "./routes/developer.routes.js";
 import employerRoutes from "./routes/employer.routes.js";
+import jobRoutes from "./routes/job.routes.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -42,6 +43,7 @@ app.get("/api/health", async (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/developers", developerRoutes);
 app.use("/api/employers", employerRoutes);
+app.use("/api/jobs", jobRoutes);
 
 // Global error handler
 app.use((error, req, res, next) => {

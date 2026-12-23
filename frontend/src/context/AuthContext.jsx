@@ -1,106 +1,122 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
+import { apiRequest, TOKEN_KEY } from "../utils/api";
+
 const AuthContext = createContext(null);
 
-const USERS_KEY = "devhire-users";
 const SESSION_KEY = "devhire-current-user";
+
+function normalizeUser(user) {
+  return {
+    ...user,
+    role: ["EMPLOYER", "employer"].includes(user.role) ? "employer" : user.role === "DEVELOPER" || user.role === "candidate" ? "candidate" : user.role,
+    company: user.employer?.companyName || "",
+  };
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
+    const token = localStorage.getItem(TOKEN_KEY);
+
+    if (!token) return null;
+
     try {
-      return JSON.parse(localStorage.getItem(SESSION_KEY)) || null;
+      const storedUser = JSON.parse(localStorage.getItem(SESSION_KEY));
+
+      return storedUser ? normalizeUser(storedUser) : null;
     } catch {
       return null;
     }
   });
 
   useEffect(() => {
-    if (user) {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-    } else {
-      localStorage.removeItem(SESSION_KEY);
-    }
-  }, [user]);
+    const token = localStorage.getItem(TOKEN_KEY);
 
-  function getUsers() {
-    try {
-      return JSON.parse(localStorage.getItem(USERS_KEY)) || [];
-    } catch {
-      return [];
+    // Remove the old demo authentication data.
+    // It stored passwords in localStorage.
+    localStorage.removeItem("devhire-users");
+
+    if (!token) {
+      localStorage.removeItem(SESSION_KEY);
+      setUser(null);
+      return;
     }
+
+    apiRequest("/auth/me")
+      .then((data) => {
+        const normalizedUser = normalizeUser(data.user);
+
+        localStorage.setItem(SESSION_KEY, JSON.stringify(normalizedUser));
+
+        setUser(normalizedUser);
+      })
+      .catch(() => {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(SESSION_KEY);
+        setUser(null);
+      });
+  }, []);
+
+  function saveSession(data) {
+    const normalizedUser = normalizeUser(data.user);
+
+    localStorage.setItem(TOKEN_KEY, data.accessToken);
+
+    localStorage.setItem(SESSION_KEY, JSON.stringify(normalizedUser));
+
+    setUser(normalizedUser);
+
+    return normalizedUser;
   }
 
-  function register({ name, email, password, role, company }) {
-    const users = getUsers();
-    const normalizedEmail = email.trim().toLowerCase();
+  async function register({ name, email, password, role, company }) {
+    const isEmployer = role === "employer";
 
-    if (users.some((item) => item.email === normalizedEmail)) {
-      throw new Error("An account with this email already exists.");
-    }
+    const endpoint = isEmployer ? "/auth/register/employer" : "/auth/register";
 
-    const newUser = {
-      id: crypto.randomUUID(),
-      name: name.trim(),
-      email: normalizedEmail,
+    const payload = {
+      name,
+      email,
       password,
-      role,
-      company: company?.trim() || "",
-      createdAt: new Date().toISOString(),
+      ...(isEmployer ? { companyName: company } : {}),
     };
 
-    localStorage.setItem(USERS_KEY, JSON.stringify([...users, newUser]));
+    const data = await apiRequest(endpoint, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
 
-    const sessionUser = { ...newUser };
-    delete sessionUser.password;
-
-    setUser(sessionUser);
-    return sessionUser;
+    return saveSession(data);
   }
 
-  function login(email, password) {
-    const normalizedEmail = email.trim().toLowerCase();
+  async function login(email, password) {
+    const data = await apiRequest("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
 
-    const account = getUsers().find(
-      (item) => item.email === normalizedEmail && item.password === password,
-    );
-
-    if (!account) {
-      throw new Error("Invalid email or password.");
-    }
-
-    const sessionUser = { ...account };
-    delete sessionUser.password;
-
-    setUser(sessionUser);
-    return sessionUser;
+    return saveSession(data);
   }
 
   function logout() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(SESSION_KEY);
     setUser(null);
   }
 
-  function updatePassword(email, newPassword) {
-    const normalizedEmail = email.trim().toLowerCase();
-    const users = getUsers();
-
-    const accountExists = users.some((item) => item.email === normalizedEmail);
-
-    if (!accountExists) {
-      throw new Error("No account was found with this email.");
-    }
-
-    const updatedUsers = users.map((item) =>
-      item.email === normalizedEmail
-        ? { ...item, password: newPassword }
-        : item,
-    );
-
-    localStorage.setItem(USERS_KEY, JSON.stringify(updatedUsers));
+  async function updatePassword() {
+    throw new Error("Password reset is not connected to the backend yet.");
   }
 
   return (
     <AuthContext.Provider
-      value={{ user, register, login, logout, updatePassword }}
+      value={{
+        user,
+        register,
+        login,
+        logout,
+        updatePassword,
+      }}
     >
       {children}
     </AuthContext.Provider>
