@@ -98,6 +98,29 @@ export function AuthProvider({ children }) {
     return saveSession(data);
   }
 
+  function synchronizeEmployerProfile(profile) {
+    const token = localStorage.getItem(TOKEN_KEY);
+
+    if (!token || user?.role !== "employer") return;
+
+    if (!profile || profile.id !== user.employer?.id) return;
+
+    const updatedUser = normalizeUser({
+      ...user,
+      employer: {
+        ...user.employer,
+        ...profile,
+      },
+    });
+
+    localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify(updatedUser)
+    );
+
+    setUser(updatedUser);
+  }
+
   function logout() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(SESSION_KEY);
@@ -116,6 +139,7 @@ export function AuthProvider({ children }) {
         login,
         logout,
         updatePassword,
+        synchronizeEmployerProfile,
       }}
     >
       {children}

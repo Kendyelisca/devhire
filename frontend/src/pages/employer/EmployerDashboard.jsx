@@ -161,9 +161,15 @@ export default function EmployerDashboard() {
           <p>Employer workspace</p>
         </div>
 
-        <Link to="/jobs" className="btn btn-ghost">
-          View job board &rarr;
-        </Link>
+        <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+          <Link to="/employer/profile" className="btn btn-ghost">
+            Company profile
+          </Link>
+
+          <Link to="/jobs" className="btn btn-ghost">
+            View job board &rarr;
+          </Link>
+        </div>
       </header>
 
       <section className="employer-welcome">

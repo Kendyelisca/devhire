@@ -1,3 +1,4 @@
+import EmployerProfilePage from "./pages/employer/EmployerProfilePage";
 import MainNavbar from "./components/MainNavbar";
 import CandidateProfilePage from "./pages/CandidateProfilePage";
 import { useState } from "react";
@@ -410,6 +411,7 @@ function App() {
           {/* Employer-only pages */}
           <Route element={<ProtectedRoute allowedRole="employer" />}>
             <Route path="/employer" element={<EmployerDashboard />} />
+            <Route path="/employer/profile" element={<EmployerProfilePage />} />
             <Route path="/employer/jobs/new" element={<CreateJobPage />} />
             <Route path="/employer/jobs" element={<ManageJobsPage />} />
             <Route

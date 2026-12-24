@@ -46,6 +46,7 @@ export default function MainNavbar() {
           <>
             <Link to="/employer">Dashboard</Link>
             <Link to="/employer/jobs">Manage jobs</Link>
+            <Link to="/employer/profile">Company profile</Link>
             <Link to="/employer/applications">
               Applications
             </Link>
