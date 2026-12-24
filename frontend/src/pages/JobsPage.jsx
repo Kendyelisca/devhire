@@ -1,3 +1,7 @@
+import { useAuth } from "../context/AuthContext";
+import { useSavedJobs } from "../context/SavedJobsContext";
+import SaveJobButton from "../components/SaveJobButton";
+import MainNavbar from "../components/MainNavbar";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "../App.css";
@@ -23,17 +27,14 @@ function JobsPage() {
   const [sortBy, setSortBy] = useState("recommended");
   const [activeTab, setActiveTab] = useState("all");
 
-  const [savedJobs, setSavedJobs] = useState(() => {
-    try {
-      const storedJobs = JSON.parse(
-        localStorage.getItem("devhire-saved-jobs") || "[]",
-      );
+  const { user } = useAuth();
 
-      return Array.isArray(storedJobs) ? storedJobs : [];
-    } catch {
-      return [];
-    }
-  });
+  const {
+    savedJobs: availableSavedJobs,
+    loading: savedLoading,
+    error: savedError,
+    refreshSavedJobs,
+  } = useSavedJobs();
 
   useEffect(() => {
     let active = true;
@@ -63,22 +64,24 @@ function JobsPage() {
     };
   }, []);
 
-  useEffect(() => {
-    localStorage.setItem("devhire-saved-jobs", JSON.stringify(savedJobs));
-  }, [savedJobs]);
+  const displayedJobs =
+    activeTab === "saved" ? availableSavedJobs : jobs;
 
-  const toggleSaveJob = (jobId) => {
-    setSavedJobs((currentSavedJobs) =>
-      currentSavedJobs.includes(jobId)
-        ? currentSavedJobs.filter((id) => id !== jobId)
-        : [...currentSavedJobs, jobId],
-    );
-  };
+  const pageLoading =
+    activeTab === "saved" ? savedLoading : loading;
 
-  const availableSavedJobs = jobs.filter((job) => savedJobs.includes(job.id));
+  function openSavedJobs() {
+    if (!user) {
+      navigate("/login");
+      return;
+    }
 
-  const filteredJobs = jobs.filter((job) => {
-    const matchesTab = activeTab === "all" || savedJobs.includes(job.id);
+    if (user.role !== "candidate") return;
+
+    setActiveTab("saved");
+  }
+
+  const filteredJobs = displayedJobs.filter((job) => {
 
     const searchTerms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
@@ -107,7 +110,7 @@ function JobsPage() {
       selectedEmployment === "All" ||
       job.type.toLowerCase() === selectedEmployment.toLowerCase();
 
-    return matchesSearch && matchesType && matchesEmployment && matchesTab;
+    return matchesSearch && matchesType && matchesEmployment;
   });
 
   const getSalaryValue = (job) => {
@@ -150,27 +153,7 @@ function JobsPage() {
 
   return (
     <div className="app">
-      <header className="navbar">
-        <Link className="brand" to="/" aria-label="DevHire home">
-          <span className="brand-icon">&lt;/&gt;</span>
-          <span>
-            dev<span className="brand-accent">hire</span>
-          </span>
-        </Link>
-
-        <nav className="nav-links" aria-label="Main navigation">
-          <Link to="/jobs">Find jobs</Link>
-          <Link to="/#how-it-works">How it works</Link>
-        </nav>
-
-        <div className="nav-actions">
-          <Link className="btn btn-ghost" to="/">
-            Home
-          </Link>
-
-          <span className="section-kicker">YOUR NEXT MOVE</span>
-        </div>
-      </header>
+      <MainNavbar />
 
       <main>
         <section className="jobs-section">
@@ -270,7 +253,7 @@ function JobsPage() {
             <button
               type="button"
               className={activeTab === "saved" ? "active" : ""}
-              onClick={() => setActiveTab("saved")}
+              onClick={openSavedJobs} disabled={Boolean(user && user.role !== "candidate")}
             >
               Saved Jobs ({availableSavedJobs.length})
             </button>
@@ -305,22 +288,36 @@ function JobsPage() {
             </p>
           )}
 
-          {error && (
+          {error && activeTab === "all" && (
             <p className="create-job-error" role="alert">
               {error} Only sample listings are currently available.
             </p>
           )}
 
+          {savedError && user?.role === "candidate" && (
+            <div className="create-job-error" role="alert">
+              <p>{savedError}</p>
+
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={refreshSavedJobs}
+                disabled={savedLoading}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
           <p className="search-summary" aria-live="polite">
-            {loading
-              ? "Loading opportunities..."
+            {pageLoading ? "Loading opportunities..."
               : `${sortedJobs.length} ${
                   sortedJobs.length === 1 ? "opportunity" : "opportunities"
                 } found`}
           </p>
 
           <div className="job-grid">
-            {loading ? (
+            {pageLoading ? (
               <p className="no-results">Loading the latest opportunities...</p>
             ) : sortedJobs.length > 0 ? (
               sortedJobs.map((job) => (
@@ -333,26 +330,7 @@ function JobsPage() {
                     <div className="job-card-actions">
                       <span className="job-type">{job.type}</span>
 
-                      <button
-                        type="button"
-                        className={`save-job-button ${
-                          savedJobs.includes(job.id) ? "saved" : ""
-                        }`}
-                        onClick={() => toggleSaveJob(job.id)}
-                        aria-label={
-                          savedJobs.includes(job.id)
-                            ? "Remove saved job"
-                            : "Save job"
-                        }
-                        aria-pressed={savedJobs.includes(job.id)}
-                        title={
-                          savedJobs.includes(job.id)
-                            ? "Remove saved job"
-                            : "Save job"
-                        }
-                      >
-                        {savedJobs.includes(job.id) ? "♥" : "♡"}
-                      </button>
+                      <SaveJobButton job={job} />
                     </div>
                   </div>
 

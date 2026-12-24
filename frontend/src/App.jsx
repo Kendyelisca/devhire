@@ -1,3 +1,5 @@
+import SavedJobsPage from "./pages/SavedJobsPage";
+import { SavedJobsProvider } from "./context/SavedJobsContext";
 import EmployerProfilePage from "./pages/employer/EmployerProfilePage";
 import MainNavbar from "./components/MainNavbar";
 import CandidateProfilePage from "./pages/CandidateProfilePage";
@@ -387,6 +389,7 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <SavedJobsProvider>
         <Routes>
           {/* Public pages */}
           <Route path="/" element={<HomePage />} />
@@ -406,6 +409,7 @@ function App() {
             <Route path="/jobs/:id/apply" element={<ApplyPage />} />
             <Route path="/applications" element={<ApplicationsPage />} />
             <Route path="/profile" element={<CandidateProfilePage />} />
+            <Route path="/saved-jobs" element={<SavedJobsPage />} />
           </Route>
 
           {/* Employer-only pages */}
@@ -423,6 +427,7 @@ function App() {
           {/* Fallback */}
           <Route path="*" element={<HomePage />} />
         </Routes>
+        </SavedJobsProvider>
       </AuthProvider>
     </BrowserRouter>
   );

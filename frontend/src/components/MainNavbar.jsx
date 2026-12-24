@@ -38,6 +38,7 @@ export default function MainNavbar() {
         {isCandidate && (
           <>
             <Link to="/jobs">Find jobs</Link>
+            <Link to="/saved-jobs">Saved jobs</Link>
             <Link to="/applications">My applications</Link>
           </>
         )}

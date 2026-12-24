@@ -1,3 +1,5 @@
+import SaveJobButton from "../components/SaveJobButton";
+import { useSavedJobs } from "../context/SavedJobsContext";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getJobById } from "../utils/jobApi";
@@ -7,6 +9,11 @@ import sampleJobs from "../data/jobs";
 export default function JobDetailsPage() {
   const { id } = useParams();
   const { user } = useAuth();
+  const {
+    error: savedError,
+    loading: savedLoading,
+    refreshSavedJobs,
+  } = useSavedJobs();
 
   const [job, setJob] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -96,10 +103,28 @@ export default function JobDetailsPage() {
             {job.initials}
           </div>
 
-          <span className="job-type">{job.type}</span>
+          <div className="job-card-actions">
+            <span className="job-type">{job.type}</span>
+            <SaveJobButton job={job} />
+          </div>
         </div>
 
         <h1>{job.role}</h1>
+
+        {savedError && user?.role === "candidate" && (
+          <div className="create-job-error" role="alert">
+            <p>{savedError}</p>
+
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={refreshSavedJobs}
+              disabled={savedLoading}
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         <p className="company-name">
           {job.company} · {job.location}
