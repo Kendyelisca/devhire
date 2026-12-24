@@ -1,0 +1,419 @@
+/* DEVHIRE CANDIDATE WORKSPACE */
+
+.candidate-profile-page {
+  --profile-surface: #171b2d;
+  --profile-border: #30364b;
+  --profile-accent: #7775ff;
+  --profile-accent-text: #aaa8ff;
+  --profile-text: #f3f3ff;
+  --profile-muted: #9299ad;
+
+  min-height: 100vh;
+  width: min(1160px, calc(100% - 64px));
+  margin: 0 auto;
+  padding-bottom: 80px;
+  color: var(--profile-text);
+  color-scheme: dark;
+}
+
+/* Navigation */
+
+.candidate-profile-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 25px 0;
+  border-bottom: 1px solid #ffffff0c;
+}
+
+.candidate-profile-nav nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.candidate-profile-nav nav a {
+  color: var(--profile-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.candidate-profile-nav nav a:hover,
+.candidate-profile-nav nav a[aria-current="page"] {
+  color: var(--profile-accent-text);
+}
+
+.candidate-profile-nav .btn-ghost {
+  color: var(--profile-text);
+}
+
+/* Workspace heading */
+
+.candidate-profile-heading {
+  padding: 55px 0 35px;
+}
+
+.candidate-profile-heading h1 {
+  margin: 13px 0 10px;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 700;
+  letter-spacing: -1.5px;
+  line-height: 1.25;
+}
+
+.candidate-profile-heading p {
+  margin: 0;
+  color: var(--profile-muted);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+/* Profile layout */
+
+.candidate-profile-grid {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  align-items: start;
+  gap: 22px;
+}
+
+.candidate-profile-panel {
+  min-width: 0;
+  padding: 27px;
+  border: 1px solid var(--profile-border);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #151a2b, #10131e);
+  box-shadow: 0 25px 70px #00000020;
+}
+
+.candidate-profile-panel h2 {
+  margin: 12px 0;
+  color: var(--profile-text);
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+
+.candidate-profile-panel p {
+  color: var(--profile-muted);
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.candidate-profile-avatar {
+  display: grid;
+  width: 78px;
+  height: 78px;
+  place-items: center;
+  margin-bottom: 20px;
+  border: 1px solid #7775ff55;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #7775ff40, #7775ff15);
+  color: #c2c0ff;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+/* Profile completeness */
+
+.candidate-profile-progress {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid #ffffff0c;
+}
+
+.candidate-profile-progress > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.candidate-profile-progress strong:last-child {
+  color: var(--profile-accent-text);
+}
+
+.candidate-profile-progress progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  margin: 14px 0;
+  border: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  appearance: none;
+  background: #7775ff15;
+  accent-color: var(--profile-accent);
+}
+
+.candidate-profile-progress progress::-webkit-progress-bar {
+  background: #7775ff15;
+  border-radius: 20px;
+}
+
+.candidate-profile-progress progress::-webkit-progress-value {
+  background: linear-gradient(115deg, #7775ff, #6561e8);
+  border-radius: 20px;
+  transition: width 0.3s ease;
+}
+
+.candidate-profile-progress progress::-moz-progress-bar {
+  background: #7775ff;
+  border-radius: 20px;
+}
+
+.candidate-profile-progress small {
+  color: var(--profile-muted);
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.candidate-profile-panel .candidate-profile-privacy {
+  margin-top: 24px;
+  padding: 12px 14px;
+  border: 1px solid #7775ff30;
+  border-radius: 9px;
+  background: #7775ff0d;
+  color: var(--profile-accent-text);
+  font-size: 11px;
+}
+
+/* Professional information */
+
+.candidate-profile-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 25px;
+}
+
+.candidate-profile-section-heading h2 {
+  margin: 0;
+}
+
+.candidate-profile-details section {
+  padding: 24px 0;
+  border-bottom: 1px solid #ffffff0c;
+}
+
+.candidate-profile-details section:first-child {
+  padding-top: 0;
+}
+
+.candidate-profile-details section:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.candidate-profile-details h3 {
+  margin: 0 0 12px;
+  color: #e5e7f3;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.candidate-profile-bio {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.candidate-profile-details .job-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.candidate-profile-details .job-tags span {
+  padding: 7px 12px;
+  border: 1px solid #7775ff30;
+  border-radius: 6px;
+  background: #7775ff12;
+  color: #c2c0ff;
+  font-size: 11px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.candidate-profile-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  margin: 4px 8px 4px 0;
+  border: 1px solid #7775ff35;
+  border-radius: 8px;
+  background: #7775ff0d;
+  color: var(--profile-accent-text);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.candidate-profile-link:hover {
+  background: #7775ff20;
+  border-color: #7775ff80;
+}
+
+/* Profile editing form */
+
+.candidate-profile-form {
+  display: grid;
+  gap: 22px;
+}
+
+.candidate-profile-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  color: #e5e7f3;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.candidate-profile-form input,
+.candidate-profile-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #34394e;
+  border-radius: 9px;
+  outline: none;
+  background: #0d1120;
+  color: #f3f5ff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.candidate-profile-form textarea {
+  min-height: 90px;
+  resize: vertical;
+  line-height: 1.7;
+}
+
+.candidate-profile-form input:focus,
+.candidate-profile-form textarea:focus {
+  border-color: var(--profile-accent);
+  box-shadow: 0 0 0 3px #7775ff1c;
+}
+
+.candidate-profile-form input::placeholder,
+.candidate-profile-form textarea::placeholder {
+  color: #737b92;
+}
+
+.candidate-profile-form small {
+  color: var(--profile-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.candidate-profile-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid #ffffff0c;
+}
+
+.candidate-profile-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Feedback */
+
+.candidate-profile-success {
+  margin-bottom: 24px;
+  padding: 14px 18px;
+  border: 1px solid #4ade8035;
+  border-radius: 9px;
+  background: #4ade800d;
+  color: #86efac;
+  font-size: 13px;
+}
+
+.candidate-profile-content > .create-job-error {
+  margin-bottom: 24px;
+  padding: 14px 18px;
+  border: 1px solid #ff777735;
+  border-radius: 9px;
+  background: #ff77770d;
+}
+
+.candidate-profile-page a:focus-visible,
+.candidate-profile-page button:focus-visible {
+  outline: 2px solid var(--profile-accent);
+  outline-offset: 4px;
+}
+
+/* Responsive layout */
+
+@media (max-width: 900px) {
+  .candidate-profile-page {
+    width: calc(100% - 40px);
+  }
+
+  .candidate-profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .candidate-profile-nav {
+    flex-wrap: wrap;
+  }
+
+  .candidate-profile-heading {
+    padding-top: 40px;
+  }
+}
+
+@media (max-width: 650px) {
+  .candidate-profile-page {
+    width: calc(100% - 28px);
+    padding-bottom: 40px;
+  }
+
+  .candidate-profile-nav {
+    padding: 18px 0;
+    gap: 18px;
+  }
+
+  .candidate-profile-nav nav {
+    gap: 14px;
+  }
+
+  .candidate-profile-nav nav a {
+    font-size: 11px;
+  }
+
+  .candidate-profile-heading {
+    padding: 35px 0 24px;
+  }
+
+  .candidate-profile-panel {
+    padding: 20px;
+    border-radius: 12px;
+  }
+
+  .candidate-profile-section-heading {
+    align-items: flex-start;
+  }
+
+  .candidate-profile-actions button {
+    flex: 1;
+  }
+}

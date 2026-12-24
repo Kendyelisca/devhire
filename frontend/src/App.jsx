@@ -1,3 +1,5 @@
+import MainNavbar from "./components/MainNavbar";
+import CandidateProfilePage from "./pages/CandidateProfilePage";
 import { useState } from "react";
 import "./App.css";
 import CreateJobPage from "./pages/employer/CreateJobPage";
@@ -73,34 +75,7 @@ function HomePage() {
 
   return (
     <div className="app">
-      <header className="navbar">
-        <a className="brand" href="#home" aria-label="DevHire home">
-          <span className="brand-icon">&lt;/&gt;</span>
-          <span>
-            dev<span className="brand-accent">hire</span>
-          </span>
-        </a>
-
-        <nav className="nav-links" aria-label="Main navigation">
-          <a href="#jobs">Find jobs</a>
-          <a href="#how-it-works">How it works</a>
-          <a href="#companies">For companies</a>
-          <Link to="/applications">My Applications</Link>
-        </nav>
-
-        <div className="nav-actions">
-          <button className="btn btn-ghost" onClick={() => navigate("/login")}>
-            Log in
-          </button>
-
-          <button
-            className="btn btn-primary nav-cta"
-            onClick={() => navigate("/register")}
-          >
-            Get started <span aria-hidden="true">↗</span>
-          </button>
-        </div>
-      </header>
+      <MainNavbar />
 
       <main>
         <section className="hero" id="home">
@@ -429,6 +404,7 @@ function App() {
           <Route element={<ProtectedRoute allowedRole="candidate" />}>
             <Route path="/jobs/:id/apply" element={<ApplyPage />} />
             <Route path="/applications" element={<ApplicationsPage />} />
+            <Route path="/profile" element={<CandidateProfilePage />} />
           </Route>
 
           {/* Employer-only pages */}

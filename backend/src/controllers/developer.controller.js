@@ -4,7 +4,27 @@ import {
   updateDeveloperProfile as saveProfile,
 } from "../services/developer.service.js";
 
-const optionalUrl = z.string().trim().url().max(2048).nullable().optional();
+const optionalUrl = z
+  .string()
+  .trim()
+  .max(2048)
+  .url()
+  .refine(
+    (value) => {
+      try {
+        const url = new URL(value);
+
+        return ["http:", "https:"].includes(url.protocol);
+      } catch {
+        return false;
+      }
+    },
+    {
+      message: "Only HTTP and HTTPS URLs are allowed.",
+    }
+  )
+  .nullable()
+  .optional();
 
 const updateSchema = z
   .object({
