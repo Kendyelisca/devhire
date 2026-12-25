@@ -1,32 +1,26 @@
-import MyReportsPage from "./pages/MyReportsPage";
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
-import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
-import VerifyEmailPage from "./pages/auth/VerifyEmailPage";
-import SettingsPage from "./pages/SettingsPage";
 import { PresenceProvider } from "./context/PresenceContext";
-import SavedJobsPage from "./pages/SavedJobsPage";
+
 import { SavedJobsProvider } from "./context/SavedJobsContext";
 import { NotificationProvider } from "./context/NotificationContext";
 import { SocketProvider } from "./context/SocketContext";
 import { MessagingProvider } from "./context/MessagingContext";
-import EmployerProfilePage from "./pages/employer/EmployerProfilePage";
+
 import MainNavbar from "./components/MainNavbar";
-import NotificationsPage from "./pages/NotificationsPage";
-import MessagesPage from "./pages/MessagesPage";
-import CandidateProfilePage from "./pages/CandidateProfilePage";
-import { useEffect, useState } from "react";
+
+
+
+import { lazy, Suspense, useEffect, useState } from "react";
 import "./App.css";
-import CreateJobPage from "./pages/employer/CreateJobPage";
-import EditJobPage from "./pages/employer/EditJobPage";
-import JobDetailsPage from "./pages/JobDetailsPage";
-import EmployerApplicationsPage from "./pages/employer/EmployerApplicationsPage";
+
+
+
+
 import { searchJobs } from "./utils/jobApi";
-import JobsPage from "./pages/JobsPage";
-import ApplyPage from "./pages/ApplyPage";
-import ManageJobsPage from "./pages/employer/ManageJobsPage";
-import ApplicationsPage from "./pages/ApplicationsPage";
-import EmployerDashboard from "./pages/employer/EmployerDashboard";
+
+
+
+
+
 import {
   BrowserRouter,
   Routes,
@@ -37,8 +31,62 @@ import {
 } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
-import LoginPage from "./pages/auth/LoginPage";
-import RegisterPage from "./pages/auth/RegisterPage";
+import RouteErrorBoundary from "./components/RouteErrorBoundary";
+
+
+
+const MyReportsPage = lazy(() => import("./pages/MyReportsPage"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const ForgotPasswordPage = lazy(() => import("./pages/auth/ForgotPasswordPage"));
+const ResetPasswordPage = lazy(() => import("./pages/auth/ResetPasswordPage"));
+const VerifyEmailPage = lazy(() => import("./pages/auth/VerifyEmailPage"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const SavedJobsPage = lazy(() => import("./pages/SavedJobsPage"));
+const EmployerProfilePage = lazy(() => import("./pages/employer/EmployerProfilePage"));
+const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
+const MessagesPage = lazy(() => import("./pages/MessagesPage"));
+const CandidateProfilePage = lazy(() => import("./pages/CandidateProfilePage"));
+const CreateJobPage = lazy(() => import("./pages/employer/CreateJobPage"));
+const EditJobPage = lazy(() => import("./pages/employer/EditJobPage"));
+const JobDetailsPage = lazy(() => import("./pages/JobDetailsPage"));
+const EmployerApplicationsPage = lazy(() => import("./pages/employer/EmployerApplicationsPage"));
+const JobsPage = lazy(() => import("./pages/JobsPage"));
+const ApplyPage = lazy(() => import("./pages/ApplyPage"));
+const ManageJobsPage = lazy(() => import("./pages/employer/ManageJobsPage"));
+const ApplicationsPage = lazy(() => import("./pages/ApplicationsPage"));
+const EmployerDashboard = lazy(() => import("./pages/employer/EmployerDashboard"));
+const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
+const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
+
+function PageLoader() {
+  return (
+    <main
+      className="route-loading"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <div className="route-loading-content">
+        <span
+          className="route-loading-spinner"
+          aria-hidden="true"
+        />
+
+        <div className="route-loading-brand">
+          <span className="brand-icon">
+            &lt;/&gt;
+          </span>
+
+          <span>
+            dev<span className="brand-accent">hire</span>
+          </span>
+        </div>
+
+        <p>Loading your next opportunity...</p>
+      </div>
+    </main>
+  );
+}
 
 function HomePage() {
   const [query, setQuery] = useState("");
@@ -412,6 +460,8 @@ function App() {
         <MessagingProvider>
           <PresenceProvider>
           <SavedJobsProvider>
+        <RouteErrorBoundary>
+        <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* Public pages */}
           <Route path="/" element={<HomePage />} />
@@ -462,6 +512,8 @@ function App() {
           {/* Fallback */}
           <Route path="*" element={<HomePage />} />
         </Routes>
+        </Suspense>
+        </RouteErrorBoundary>
         </SavedJobsProvider>
           </PresenceProvider>
         </MessagingProvider>
