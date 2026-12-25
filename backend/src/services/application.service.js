@@ -1,4 +1,11 @@
 import { prisma } from "../config/prisma.js";
+import { emitToUser } from "../realtime/socket.js";
+
+import {
+  notifyApplicationReceived,
+  notifyApplicationStatusChanged,
+  notifyApplicationWithdrawn,
+} from "./recruitmentNotification.service.js";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile, unlink } from "node:fs/promises";
 import path from "node:path";
@@ -68,13 +75,22 @@ export const submitApplication = async (userId, jobId, coverLetter, file) => {
     mode: 0o600,
   });
 
+  let committed;
+
   try {
-    return await prisma.$transaction(async (tx) => {
+    committed = await prisma.$transaction(async (tx) => {
       const job = await tx.job.findFirst({
         where: {
           id: jobId,
           status: "PUBLISHED",
           OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        },
+        include: {
+          employer: {
+            select: {
+              userId: true,
+            },
+          },
         },
       });
 
@@ -108,7 +124,7 @@ export const submitApplication = async (userId, jobId, coverLetter, file) => {
         },
       });
 
-      return tx.application.create({
+      const application = await tx.application.create({
         data: {
           userId,
           jobId,
@@ -118,6 +134,17 @@ export const submitApplication = async (userId, jobId, coverLetter, file) => {
         },
         include: applicationInclude,
       });
+
+      await notifyApplicationReceived(tx, {
+        employerUserId: job.employer.userId,
+        applicationId: application.id,
+        jobTitle: job.title,
+      });
+
+      return {
+        application,
+        recipientId: job.employer.userId,
+      };
     });
   } catch (error) {
     await unlink(filePath).catch((cleanupError) => {
@@ -130,6 +157,17 @@ export const submitApplication = async (userId, jobId, coverLetter, file) => {
 
     throw error;
   }
+
+  emitToUser(
+    committed.recipientId,
+    "notification:changed",
+    {
+      type: "APPLICATION_RECEIVED",
+      applicationId: committed.application.id,
+    },
+  );
+
+  return committed.application;
 };
 
 export const getDeveloperApplications = async (userId) => {
@@ -143,25 +181,74 @@ export const getDeveloperApplications = async (userId) => {
 };
 
 export const withdrawApplication = async (userId, applicationId) => {
-  const result = await prisma.application.updateMany({
-    where: {
-      id: applicationId,
-      userId,
-      status: {
-        in: activeStatuses,
+  const committed = await prisma.$transaction(async (tx) => {
+    const result = await tx.application.updateMany({
+      where: {
+        id: applicationId,
+        userId,
+        status: {
+          in: activeStatuses,
+        },
       },
-    },
-    data: {
-      status: "WITHDRAWN",
-    },
+      data: {
+        status: "WITHDRAWN",
+      },
+    });
+
+    if (!result.count) {
+      throw createError(
+        "Application not found or cannot be withdrawn.",
+        404,
+      );
+    }
+
+    const application = await tx.application.findFirst({
+      where: {
+        id: applicationId,
+        userId,
+      },
+      select: {
+        id: true,
+        job: {
+          select: {
+            title: true,
+            employer: {
+              select: {
+                userId: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!application) {
+      throw createError("Application not found.", 404);
+    }
+
+    await notifyApplicationWithdrawn(tx, {
+      employerUserId: application.job.employer.userId,
+      applicationId: application.id,
+      jobTitle: application.job.title,
+    });
+
+    return {
+      recipientId: application.job.employer.userId,
+    };
   });
 
-  if (!result.count) {
-    throw createError("Application not found or cannot be withdrawn.", 404);
-  }
+  emitToUser(
+    committed.recipientId,
+    "notification:changed",
+    {
+      type: "APPLICATION_WITHDRAWN",
+      applicationId,
+    },
+  );
 
   return { success: true };
 };
+
 
 export const getEmployerApplications = async (userId) => {
   return prisma.application.findMany({
@@ -184,60 +271,97 @@ export const updateApplicationStatus = async (
   applicationId,
   status,
 ) => {
-  const application = await prisma.application.findFirst({
-    where: {
-      id: applicationId,
-      job: {
-        employer: {
-          userId,
+  const committed = await prisma.$transaction(async (tx) => {
+    const application = await tx.application.findFirst({
+      where: {
+        id: applicationId,
+        job: {
+          employer: {
+            userId,
+          },
         },
       },
-    },
-    select: {
-      id: true,
-      status: true,
-    },
-  });
-
-  if (!application) {
-    throw createError("Application not found.", 404);
-  }
-
-  if (application.status === status) {
-    return { success: true };
-  }
-
-  const allowedStatuses = statusTransitions[application.status] || [];
-
-  if (!allowedStatuses.includes(status)) {
-    throw createError(
-      "This application status transition is not allowed.",
-      409,
-    );
-  }
-
-  const result = await prisma.application.updateMany({
-    where: {
-      id: applicationId,
-      status: application.status,
-      job: {
-        employer: {
-          userId,
+      select: {
+        id: true,
+        userId: true,
+        status: true,
+        job: {
+          select: {
+            title: true,
+          },
         },
       },
-    },
-    data: { status },
+    });
+
+    if (!application) {
+      throw createError("Application not found.", 404);
+    }
+
+    if (application.status === status) {
+      return {
+        changed: false,
+      };
+    }
+
+    const allowedStatuses =
+      statusTransitions[application.status] || [];
+
+    if (!allowedStatuses.includes(status)) {
+      throw createError(
+        "This application status transition is not allowed.",
+        409,
+      );
+    }
+
+    const result = await tx.application.updateMany({
+      where: {
+        id: applicationId,
+        status: application.status,
+        job: {
+          employer: {
+            userId,
+          },
+        },
+      },
+      data: { status },
+    });
+
+    if (!result.count) {
+      throw createError(
+        "Application status changed. Please refresh and try again.",
+        409,
+      );
+    }
+
+    const notification = await notifyApplicationStatusChanged(tx, {
+      developerUserId: application.userId,
+      applicationId: application.id,
+      jobTitle: application.job.title,
+      status,
+    });
+
+    return {
+      changed: true,
+      recipientId: application.userId,
+      notificationType: notification.type,
+    };
   });
 
-  if (!result.count) {
-    throw createError(
-      "Application status changed. Please refresh and try again.",
-      409,
+  if (committed.changed) {
+    emitToUser(
+      committed.recipientId,
+      "notification:changed",
+      {
+        type: committed.notificationType,
+        applicationId,
+        status,
+      },
     );
   }
 
   return { success: true };
 };
+
 
 export const getApplicationCV = async (userId, applicationId) => {
   const application = await prisma.application.findFirst({

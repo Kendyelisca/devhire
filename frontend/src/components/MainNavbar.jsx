@@ -1,5 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import NotificationBell from "./NotificationBell";
+import MessageButton from "./MessageButton";
 
 export default function MainNavbar() {
   const { user, logout } = useAuth();
@@ -56,6 +58,8 @@ export default function MainNavbar() {
       </nav>
 
       <div className="nav-actions">
+        {user && <MessageButton />}
+        {user && <NotificationBell />}
         {!user ? (
           <>
             <button

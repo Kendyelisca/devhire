@@ -1,7 +1,12 @@
 import SavedJobsPage from "./pages/SavedJobsPage";
 import { SavedJobsProvider } from "./context/SavedJobsContext";
+import { NotificationProvider } from "./context/NotificationContext";
+import { SocketProvider } from "./context/SocketContext";
+import { MessagingProvider } from "./context/MessagingContext";
 import EmployerProfilePage from "./pages/employer/EmployerProfilePage";
 import MainNavbar from "./components/MainNavbar";
+import NotificationsPage from "./pages/NotificationsPage";
+import MessagesPage from "./pages/MessagesPage";
 import CandidateProfilePage from "./pages/CandidateProfilePage";
 import { useEffect, useState } from "react";
 import "./App.css";
@@ -395,7 +400,10 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <SavedJobsProvider>
+        <SocketProvider>
+        <NotificationProvider>
+        <MessagingProvider>
+          <SavedJobsProvider>
         <Routes>
           {/* Public pages */}
           <Route path="/" element={<HomePage />} />
@@ -404,6 +412,8 @@ function App() {
 
           {/* Authentication */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/messages" element={<MessagesPage />} />
           <Route
             path="/register"
             element={<Navigate to="/register/candidate" replace />}
@@ -435,6 +445,9 @@ function App() {
           <Route path="*" element={<HomePage />} />
         </Routes>
         </SavedJobsProvider>
+        </MessagingProvider>
+      </NotificationProvider>
+      </SocketProvider>
       </AuthProvider>
     </BrowserRouter>
   );

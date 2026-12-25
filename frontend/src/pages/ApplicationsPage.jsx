@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import MessageButton from "../components/MessageButton";
+import ApplicationMessageButton from "../components/ApplicationMessageButton";
 import { useAuth } from "../context/AuthContext";
 import {
   getDeveloperApplications,
@@ -125,7 +127,10 @@ export default function ApplicationsPage() {
           YOUR DEVHIRE ACCOUNT
         </span>
 
-        <h1>My Applications</h1>
+        <div className="dh-application-page-heading">
+          <h1>My Applications</h1>
+          <MessageButton />
+        </div>
 
         <p className="company-name">
           Track the opportunities you've applied for.
@@ -238,6 +243,11 @@ export default function ApplicationsPage() {
                         application.status
                       ] || application.status}
                     </span>
+
+                    <ApplicationMessageButton
+                      applicationId={application.id}
+                      disabled={Boolean(withdrawingId)}
+                    />
 
                     {canWithdrawApplication(application.status) && (
                       <button

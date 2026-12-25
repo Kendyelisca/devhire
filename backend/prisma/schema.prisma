@@ -67,6 +67,8 @@ model User {
   employer         Employer?
   applications     Application[]
   savedJobs        SavedJob[]
+  notifications    Notification[]
+  sentMessages     Message[]
 
   @@index([role])
   @@map("users")
@@ -135,8 +137,8 @@ model Job {
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
-  employer     Employer      @relation(fields: [employerId], references: [id], onDelete: Cascade)
-  applications Application[]
+  employer        Employer            @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  applications    Application[]
   savedBy         SavedJob[]
   creationRequest JobCreationRequest?
 
@@ -159,6 +161,9 @@ model Application {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
   cv   CV?  @relation(fields: [cvId], references: [id], onDelete: SetNull)
+
+  conversation  Conversation?
+  notifications Notification[]
 
   @@unique([userId, jobId])
   @@index([jobId, status])
@@ -208,4 +213,67 @@ model JobCreationRequest {
 
   @@unique([employerId, requestKey])
   @@map("job_creation_requests")
+}
+
+enum NotificationType {
+  APPLICATION_RECEIVED
+  APPLICATION_REVIEWING
+  APPLICATION_SHORTLISTED
+  INTERVIEW_INVITATION
+  APPLICATION_HIRED
+  APPLICATION_REJECTED
+  APPLICATION_WITHDRAWN
+  NEW_MESSAGE
+  SYSTEM
+}
+
+model Notification {
+  id            String           @id @default(uuid()) @db.Uuid
+  recipientId   String           @db.Uuid
+  applicationId String?          @db.Uuid
+  type          NotificationType
+  title         String           @db.VarChar(160)
+  body          String           @db.VarChar(1000)
+  readAt        DateTime?
+  createdAt     DateTime         @default(now())
+
+  recipient   User         @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, createdAt, id])
+  @@index([recipientId, readAt])
+  @@index([applicationId])
+  @@map("notifications")
+}
+
+model Conversation {
+  id            String   @id @default(uuid()) @db.Uuid
+  applicationId String   @unique @db.Uuid
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  messages    Message[]
+
+  @@index([updatedAt])
+  @@map("conversations")
+}
+
+model Message {
+  id              String    @id @default(uuid()) @db.Uuid
+  conversationId  String    @db.Uuid
+  senderId        String    @db.Uuid
+  clientMessageId String    @db.Uuid
+  body            String    @db.VarChar(5000)
+  readAt          DateTime?
+  createdAt       DateTime  @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, senderId, clientMessageId])
+  @@index([conversationId, createdAt, id])
+  @@index([conversationId, readAt, senderId])
+  @@index([senderId])
+  @@map("messages")
 }

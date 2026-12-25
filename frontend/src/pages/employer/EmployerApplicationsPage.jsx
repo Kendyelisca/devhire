@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import MessageButton from "../../components/MessageButton";
+import ApplicationMessageButton from "../../components/ApplicationMessageButton";
 import { useAuth } from "../../context/AuthContext";
 import {
   getEmployerApplications,
@@ -163,9 +165,13 @@ export default function EmployerApplicationsPage() {
           <p>Employer workspace</p>
         </div>
 
-        <Link to="/employer" className="btn btn-ghost">
-          &larr; Dashboard
-        </Link>
+        <div className="dh-employer-header-actions">
+          <MessageButton />
+
+          <Link to="/employer" className="btn btn-ghost">
+            &larr; Dashboard
+          </Link>
+        </div>
       </header>
 
       <section className="create-job-heading">
@@ -367,6 +373,14 @@ export default function EmployerApplicationsPage() {
                         </option>
                       ))}
                     </select>
+
+                    <ApplicationMessageButton
+                      applicationId={application.id}
+                      disabled={
+                        Boolean(updatingId) ||
+                        Boolean(downloadingId)
+                      }
+                    />
 
                     {allowedStatuses.length === 0 && (
                       <p className="company-name">

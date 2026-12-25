@@ -1,0 +1,75 @@
+.dh-message-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border: 1px solid #30364b;
+  border-radius: 11px;
+  background: #171b2d;
+  color: #9299ad;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.dh-message-button:hover {
+  background: #22273b;
+  border-color: #7775ff;
+  color: #c5c3ff;
+}
+
+.dh-message-button.is-active {
+  background: rgba(119, 117, 255, 0.14);
+  border-color: rgba(119, 117, 255, 0.4);
+  color: #aaa8ff;
+}
+
+.dh-message-button-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  border: 2px solid #0d1120;
+  border-radius: 20px;
+  background: #7775ff;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.dh-message-button:focus-visible {
+  outline: 2px solid #aaa8ff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .dh-message-button {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+  }
+
+  .dh-message-button svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-message-button {
+    transition: none;
+  }
+}
