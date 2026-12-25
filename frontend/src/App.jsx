@@ -1,3 +1,5 @@
+import MyReportsPage from "./pages/MyReportsPage";
+import AdminDashboard from "./pages/admin/AdminDashboard";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
 import VerifyEmailPage from "./pages/auth/VerifyEmailPage";
@@ -436,6 +438,7 @@ function App() {
             <Route path="/applications" element={<ApplicationsPage />} />
             <Route path="/profile" element={<CandidateProfilePage />} />
             <Route path="/saved-jobs" element={<SavedJobsPage />} />
+            <Route path="/my-reports" element={<MyReportsPage />} />
           </Route>
 
           {/* Employer-only pages */}
@@ -449,6 +452,11 @@ function App() {
               path="/employer/applications"
               element={<EmployerApplicationsPage />}
             />
+          </Route>
+
+          {/* Administrator-only pages */}
+          <Route element={<ProtectedRoute allowedRole="admin" />}>
+            <Route path="/admin" element={<AdminDashboard />} />
           </Route>
 
           {/* Fallback */}

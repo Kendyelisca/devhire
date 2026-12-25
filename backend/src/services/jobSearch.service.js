@@ -1,3 +1,4 @@
+import { availableJobFilter } from "../utils/jobAvailability.js";
 import { prisma } from "../config/prisma.js";
 import { z } from "zod";
 
@@ -115,14 +116,7 @@ export async function searchPublishedJobs(filters) {
 
   const now = new Date();
 
-  const conditions = [
-    {
-      OR: [
-        { expiresAt: null },
-        { expiresAt: { gt: now } },
-      ],
-    },
-  ];
+  const conditions = [];
 
   if (q) {
     const terms = [
@@ -216,7 +210,7 @@ export async function searchPublishedJobs(filters) {
   }
 
   const where = {
-    status: "PUBLISHED",
+    ...availableJobFilter(now),
     AND: conditions,
   };
 

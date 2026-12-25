@@ -45,6 +45,7 @@ export default function MainNavbar() {
             <Link to="/jobs">Find jobs</Link>
             <Link to="/saved-jobs">Saved jobs</Link>
             <Link to="/applications">My applications</Link>
+            <Link to="/my-reports">My reports</Link>
           </>
         )}
 

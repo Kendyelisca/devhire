@@ -33,6 +33,7 @@ export const authenticate = async (req, res, next) => {
         role: true,
         isActive: true,
         emailVerifiedAt: true,
+        createdAt: true,
         sessionVersion: true,
       },
     });

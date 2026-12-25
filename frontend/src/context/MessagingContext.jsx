@@ -57,7 +57,13 @@ function sortMessages(messages) {
 export function MessagingProvider({ children }) {
   const { user } = useAuth();
 
-  const token = localStorage.getItem(TOKEN_KEY);
+  const isRecruitmentUser =
+    user?.role === "candidate" ||
+    user?.role === "employer";
+
+  const token = isRecruitmentUser
+    ? localStorage.getItem(TOKEN_KEY)
+    : null;
 
   const sessionKey = user?.id && token
     ? `${user.id}:${token}`

@@ -1,0 +1,214 @@
+.dh-account-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 28px;
+  padding-top: 25px;
+  border-top: 1px solid #30354b;
+}
+
+.dh-account-heading h3 {
+  margin: 0 0 7px;
+  color: #edf0fa;
+  font-size: 19px;
+}
+
+.dh-account-heading p,
+.dh-account-action-header p,
+.dh-account-confirmation p {
+  margin: 0;
+  color: #a1a8bc;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.dh-account-action-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 22px;
+  border: 1px solid #363b52;
+  border-radius: 12px;
+  background: #111522;
+}
+
+.dh-account-action-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.dh-account-action-header h4,
+.dh-account-confirmation h4 {
+  margin: 0 0 6px;
+  color: #e5e7f0;
+  font-size: 15px;
+}
+
+.dh-account-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 12px;
+}
+
+.dh-account-icon.is-danger {
+  background: #f8717118;
+  color: #fca5a5;
+}
+
+.dh-account-icon.is-success {
+  background: #4ade8018;
+  color: #86efac;
+}
+
+.dh-account-action-button {
+  padding: 11px 17px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.dh-account-action-button.is-danger {
+  border-color: #f8717140;
+  background: #f8717115;
+  color: #fca5a5;
+}
+
+.dh-account-action-button.is-danger:hover:not(:disabled) {
+  background: #f8717130;
+}
+
+.dh-account-action-button.is-success {
+  border-color: #4ade8040;
+  background: #4ade8015;
+  color: #86efac;
+}
+
+.dh-account-action-button.is-success:hover:not(:disabled) {
+  background: #4ade8030;
+}
+
+.dh-account-action-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dh-account-confirmation {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  width: 100%;
+  padding-top: 20px;
+  border-top: 1px solid #30354b;
+}
+
+.dh-account-confirmation label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  color: #c7ccdd;
+  font-size: 12px;
+}
+
+.dh-account-confirmation textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100px;
+  padding: 13px;
+  border: 1px solid #363b52;
+  border-radius: 8px;
+  outline: none;
+  background: #171b2d;
+  color: #e5e7f0;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.dh-account-confirmation textarea:focus {
+  border-color: #9694ff;
+  box-shadow: 0 0 0 3px #7775ff15;
+}
+
+.dh-account-counter {
+  align-self: flex-end;
+  color: #939ab0;
+  font-size: 11px;
+}
+
+.dh-account-buttons {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dh-account-message {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.dh-account-message.is-error {
+  border-color: #f8717140;
+  background: #f8717110;
+  color: #fca5a5;
+}
+
+.dh-account-message.is-success {
+  border-color: #4ade8040;
+  background: #4ade8010;
+  color: #86efac;
+}
+
+.dh-account-protected {
+  margin-top: 24px;
+  padding: 18px;
+  border: 1px solid #7775ff30;
+  border-radius: 10px;
+  background: #7775ff0a;
+}
+
+.dh-account-protected strong {
+  color: #b7b5ff;
+  font-size: 13px;
+}
+
+.dh-account-protected p,
+.dh-account-audit-note {
+  margin: 8px 0 0;
+  color: #939ab0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.dh-account-audit-note {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .dh-account-action-card {
+    padding: 16px;
+  }
+
+  .dh-account-buttons {
+    justify-content: stretch;
+  }
+
+  .dh-account-buttons > button {
+    flex: 1;
+  }
+}

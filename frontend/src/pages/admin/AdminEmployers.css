@@ -1,0 +1,470 @@
+.dh-admin-employers {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 30px;
+  min-width: 0;
+  color: #e5e7f0;
+}
+
+.dh-employer-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.dh-employer-toolbar h2,
+.dh-employer-profile h2 {
+  margin: 0 0 7px;
+  font-size: 21px;
+  color: #edf0fa;
+}
+
+.dh-employer-toolbar p,
+.dh-employer-profile p,
+.dh-employer-description p,
+.dh-employer-section > p {
+  margin: 0;
+  color: #a1a8bc;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.dh-employer-kicker {
+  display: block;
+  margin-bottom: 9px;
+  color: #939ab0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+}
+
+.dh-employer-button {
+  padding: 10px 14px;
+  border: 1px solid #7775ff35;
+  border-radius: 7px;
+  background: #7775ff0d;
+  color: #b7b5ff;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dh-employer-button:hover:not(:disabled) {
+  background: #7775ff22;
+}
+
+.dh-employer-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dh-employer-metrics {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 180px), 1fr)
+  );
+  gap: 16px;
+}
+
+.dh-employer-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 22px;
+  border: 1px solid #30354b;
+  border-radius: 12px;
+  background: #171b2d;
+}
+
+.dh-employer-metric span {
+  color: #a1a8bc;
+  font-size: 12px;
+}
+
+.dh-employer-metric strong {
+  color: #edf0fa;
+  font-size: 29px;
+  font-weight: 600;
+}
+
+.dh-employer-panel {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #30354b;
+  border-radius: 12px;
+  background: #171b2d;
+}
+
+.dh-employer-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding-bottom: 22px;
+}
+
+.dh-employer-filters label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 150px;
+  color: #a1a8bc;
+  font-size: 11px;
+}
+
+.dh-employer-filters .dh-employer-search {
+  flex: 2;
+  min-width: 220px;
+}
+
+.dh-employer-filters input,
+.dh-employer-filters select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  padding: 10px 12px;
+  border: 1px solid #363b52;
+  border-radius: 7px;
+  outline: none;
+  background: #111522;
+  color: #e5e7f0;
+  font: inherit;
+  font-size: 12px;
+}
+
+.dh-employer-filters input:focus,
+.dh-employer-filters select:focus {
+  border-color: #9694ff;
+}
+
+.dh-employer-table-wrap {
+  overflow-x: auto;
+}
+
+.dh-employer-table {
+  width: 100%;
+  min-width: 960px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.dh-employer-table th {
+  padding: 15px 12px;
+  border-top: 1px solid #30354b;
+  border-bottom: 1px solid #30354b;
+  color: #939ab0;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.dh-employer-table td {
+  padding: 16px 12px;
+  border-bottom: 1px solid #292e42;
+  color: #c7ccdd;
+  font-size: 12px;
+}
+
+.dh-employer-table tbody tr:hover {
+  background: #7775ff06;
+}
+
+.dh-employer-company,
+.dh-employer-profile {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.dh-employer-company strong {
+  display: block;
+  margin-bottom: 5px;
+  color: #e5e7f0;
+  font-size: 13px;
+}
+
+.dh-employer-company small,
+.dh-employer-job small {
+  display: block;
+  color: #939ab0;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.dh-employer-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #7775ff30;
+  border-radius: 9px;
+  background: #7775ff18;
+  color: #b7b5ff;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.dh-employer-profile {
+  margin-top: 25px;
+  padding: 20px;
+  border-radius: 10px;
+  background: #111522;
+}
+
+.dh-employer-profile .dh-employer-avatar {
+  width: 64px;
+  height: 64px;
+  font-size: 26px;
+}
+
+.dh-employer-profile .dh-employer-status {
+  margin-top: 10px;
+}
+
+.dh-employer-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 5px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.dh-employer-status > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.dh-employer-status.is-active {
+  color: #86efac;
+  background: #4ade8010;
+}
+
+.dh-employer-status.is-suspended {
+  color: #fca5a5;
+  background: #f8717115;
+}
+
+.dh-employer-verified {
+  color: #86efac;
+}
+
+.dh-employer-unverified {
+  color: #fbbf24;
+}
+
+.dh-employer-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 20px;
+  color: #939ab0;
+  font-size: 12px;
+}
+
+.dh-employer-pagination > div {
+  display: flex;
+  gap: 9px;
+}
+
+.dh-employer-empty {
+  padding: 45px 15px;
+  text-align: center;
+  color: #a1a8bc;
+  font-size: 13px;
+}
+
+.dh-employer-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 25px 0;
+}
+
+.dh-employer-details-grid > div {
+  padding: 16px;
+  border: 1px solid #30354b;
+  border-radius: 8px;
+  background: #111522;
+}
+
+.dh-employer-details-grid dt {
+  margin-bottom: 9px;
+  color: #939ab0;
+  font-size: 11px;
+}
+
+.dh-employer-details-grid dd {
+  margin: 0;
+  color: #e5e7f0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.dh-employer-description,
+.dh-employer-section {
+  margin-top: 26px;
+}
+
+.dh-employer-description p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dh-employer-description h3,
+.dh-employer-section h3,
+.dh-employer-distribution h3 {
+  margin: 0 0 18px;
+  color: #edf0fa;
+  font-size: 16px;
+}
+
+.dh-employer-breakdowns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 26px;
+}
+
+.dh-employer-distribution {
+  padding: 22px;
+  border: 1px solid #30354b;
+  border-radius: 10px;
+  background: #111522;
+}
+
+.dh-employer-distribution-row {
+  display: grid;
+  grid-template-columns: 85px minmax(0, 1fr) 35px;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  font-size: 12px;
+}
+
+.dh-employer-distribution-row > span {
+  color: #a1a8bc;
+  text-transform: capitalize;
+}
+
+.dh-employer-distribution-row > strong {
+  text-align: right;
+  color: #e5e7f0;
+  font-weight: 500;
+}
+
+.dh-employer-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #30354b;
+}
+
+.dh-employer-fill {
+  height: 100%;
+  border-radius: 20px;
+  background: #818cf8;
+}
+
+.dh-employer-fill.is-hired,
+.dh-employer-fill.is-published {
+  background: #4ade80;
+}
+
+.dh-employer-fill.is-rejected {
+  background: #f87171;
+}
+
+.dh-employer-fill.is-draft,
+.dh-employer-fill.is-reviewing {
+  background: #fbbf24;
+}
+
+.dh-employer-fill.is-archived,
+.dh-employer-fill.is-withdrawn {
+  background: #64748b;
+}
+
+.dh-employer-recent-jobs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dh-employer-job {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 16px;
+  border: 1px solid #30354b;
+  border-radius: 8px;
+  background: #111522;
+}
+
+.dh-employer-job strong {
+  display: block;
+  margin-bottom: 7px;
+  color: #e5e7f0;
+  font-size: 13px;
+}
+
+.dh-employer-job-status {
+  padding: 6px 9px;
+  border-radius: 5px;
+  background: #7775ff15;
+  color: #b7b5ff;
+  font-size: 10px;
+  text-transform: capitalize;
+}
+
+.dh-employer-job-status.is-published {
+  background: #4ade8010;
+  color: #86efac;
+}
+
+.dh-employer-job-status.is-draft {
+  background: #fbbf2410;
+  color: #fbbf24;
+}
+
+.dh-employer-job-status.is-archived {
+  background: #64748b20;
+  color: #a1a8bc;
+}
+
+@media (max-width: 760px) {
+  .dh-employer-panel {
+    padding: 16px;
+  }
+
+  .dh-employer-toolbar {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .dh-employer-details-grid,
+  .dh-employer-breakdowns {
+    grid-template-columns: 1fr;
+  }
+
+  .dh-employer-filters label,
+  .dh-employer-filters .dh-employer-search {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+
+  .dh-employer-distribution {
+    padding: 16px;
+  }
+}

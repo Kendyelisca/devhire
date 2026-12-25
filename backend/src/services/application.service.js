@@ -1,3 +1,4 @@
+import { availableJobFilter } from "../utils/jobAvailability.js";
 import { prisma } from "../config/prisma.js";
 import { emitToUser } from "../realtime/socket.js";
 
@@ -82,8 +83,7 @@ export const submitApplication = async (userId, jobId, coverLetter, file) => {
       const job = await tx.job.findFirst({
         where: {
           id: jobId,
-          status: "PUBLISHED",
-          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+          ...availableJobFilter(),
         },
         include: {
           employer: {
@@ -96,6 +96,31 @@ export const submitApplication = async (userId, jobId, coverLetter, file) => {
 
       if (!job) {
         throw createError("This vacancy is no longer available.", 404);
+      }
+
+      // Serialize application submission against account suspension.
+      await tx.$queryRaw`
+        SELECT "id"
+        FROM "users"
+        WHERE "id" = ${job.employer.userId}::uuid
+        FOR UPDATE
+      `;
+
+      const availableJob = await tx.job.findFirst({
+        where: {
+          id: jobId,
+          ...availableJobFilter(),
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (!availableJob) {
+        throw createError(
+          "This vacancy is no longer available.",
+          404,
+        );
       }
 
       const existingApplication = await tx.application.findUnique({

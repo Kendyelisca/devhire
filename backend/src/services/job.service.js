@@ -1,3 +1,4 @@
+import { availableJobFilter } from "../utils/jobAvailability.js";
 import { createHash } from "node:crypto";
 import { prisma } from "../config/prisma.js";
 
@@ -208,8 +209,7 @@ export const getEmployerJobs = async (userId) => {
 export const getPublishedJobs = async () => {
   return prisma.job.findMany({
     where: {
-      status: "PUBLISHED",
-      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      ...availableJobFilter(),
     },
     include: jobInclude,
     orderBy: { publishedAt: "desc" },
@@ -220,8 +220,7 @@ export const getPublishedJobById = async (id) => {
   return prisma.job.findFirst({
     where: {
       id,
-      status: "PUBLISHED",
-      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      ...availableJobFilter(),
     },
     include: jobInclude,
   });

@@ -27,7 +27,13 @@ const PAGE_SIZE = 20;
 export function NotificationProvider({ children }) {
   const { user } = useAuth();
 
-  const token = localStorage.getItem(TOKEN_KEY);
+  const isRecruitmentUser =
+    user?.role === "candidate" ||
+    user?.role === "employer";
+
+  const token = isRecruitmentUser
+    ? localStorage.getItem(TOKEN_KEY)
+    : null;
 
   const sessionKey =
     user?.id && token ? `${user.id}:${token}` : null;

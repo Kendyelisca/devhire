@@ -1,3 +1,4 @@
+import { availableJobFilter } from "../utils/jobAvailability.js";
 import { prisma } from "../config/prisma.js";
 
 const jobInclude = {
@@ -11,15 +12,7 @@ const jobInclude = {
   },
 };
 
-function availableJobFilter() {
-  return {
-    status: "PUBLISHED",
-    OR: [
-      { expiresAt: null },
-      { expiresAt: { gt: new Date() } },
-    ],
-  };
-}
+
 
 function createError(message, status) {
   const error = new Error(message);

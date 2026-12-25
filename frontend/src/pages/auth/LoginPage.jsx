@@ -1,3 +1,4 @@
+import { getWorkspacePath } from "../../utils/workspaceRoutes";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -17,9 +18,7 @@ export default function LoginPage() {
     try {
       const loggedInUser = await login(email, password);
 
-      navigate(
-        loggedInUser.role === "employer" ? "/employer" : "/applications",
-      );
+      navigate(getWorkspacePath(loggedInUser.role), { replace: true });
     } catch (err) {
       setError(err.message);
     }

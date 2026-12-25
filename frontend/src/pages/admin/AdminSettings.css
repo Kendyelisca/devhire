@@ -1,0 +1,275 @@
+.dh-admin-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  margin-top: 28px;
+  color: #eef0ff;
+}
+
+.dh-settings-panel {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #30354b;
+  border-radius: 14px;
+  background: #171b2d;
+  overflow-wrap: anywhere;
+}
+
+.dh-settings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.dh-settings-heading h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.dh-settings-heading p,
+.dh-admin-settings article p,
+.dh-settings-session p,
+.dh-settings-confirmation p {
+  margin: 8px 0 0;
+  color: #a0a7c0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.dh-settings-role,
+.dh-settings-active,
+.dh-settings-pending,
+.dh-settings-neutral {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.dh-settings-role {
+  background: #818cf820;
+  color: #a5b4fc;
+}
+
+.dh-settings-active {
+  background: #22c55e18;
+  color: #86efac;
+}
+
+.dh-settings-pending {
+  background: #fbbf2418;
+  color: #fcd34d;
+}
+
+.dh-settings-neutral {
+  background: #94a3b818;
+  color: #cbd5e1;
+}
+
+.dh-settings-profile {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  background: #111522;
+  border: 1px solid #30354b;
+  border-radius: 12px;
+}
+
+.dh-settings-avatar {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: white;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.dh-settings-profile h2 {
+  margin: 0 0 8px;
+  font-size: 24px;
+}
+
+.dh-settings-profile p {
+  margin: 0 0 12px;
+  color: #a0a7c0;
+  font-size: 14px;
+}
+
+.dh-settings-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin: 28px 0;
+}
+
+.dh-settings-details dt {
+  margin-bottom: 8px;
+  color: #969eb9;
+  font-size: 12px;
+}
+
+.dh-settings-details dd {
+  margin: 0;
+  font-size: 14px;
+}
+
+.dh-settings-notice {
+  padding: 16px;
+  border: 1px solid #818cf830;
+  border-radius: 9px;
+  background: #818cf80b;
+  color: #a5b4fc;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.dh-settings-security-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.dh-settings-security-list article,
+.dh-settings-session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 0;
+  border-bottom: 1px solid #30354b;
+}
+
+.dh-settings-security-list article:last-child,
+.dh-settings-session {
+  border-bottom: 0;
+}
+
+.dh-admin-settings h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dh-settings-permissions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.dh-settings-permissions article {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid #30354b;
+  border-radius: 10px;
+  background: #111522;
+}
+
+.dh-settings-permission-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: #818cf820;
+  color: #a5b4fc;
+  font-size: 14px;
+}
+
+.dh-admin-settings button {
+  padding: 11px 16px;
+  border: 1px solid #363b52;
+  border-radius: 8px;
+  background: #111522;
+  color: #e2e5fa;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.dh-admin-settings button:hover:not(:disabled) {
+  border-color: #818cf8;
+}
+
+.dh-admin-settings button:focus-visible {
+  outline: 2px solid #818cf8;
+  outline-offset: 2px;
+}
+
+.dh-admin-settings button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dh-admin-settings .dh-settings-danger {
+  background: #ef444412;
+  border-color: #ef444440;
+  color: #fca5a5;
+}
+
+.dh-admin-settings .dh-settings-danger:hover:not(:disabled) {
+  background: #ef444425;
+  border-color: #f87171;
+}
+
+.dh-settings-confirmation {
+  margin-top: 16px;
+  padding: 20px;
+  border: 1px solid #ef444440;
+  border-radius: 10px;
+  background: #ef444408;
+}
+
+.dh-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.dh-settings-error {
+  color: #fca5a5;
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .dh-settings-panel {
+    padding: 16px;
+  }
+
+  .dh-settings-details,
+  .dh-settings-permissions {
+    grid-template-columns: 1fr;
+  }
+
+  .dh-settings-heading,
+  .dh-settings-security-list article,
+  .dh-settings-session {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dh-settings-profile {
+    padding: 16px;
+    flex-wrap: wrap;
+  }
+
+  .dh-settings-avatar {
+    width: 58px;
+    height: 58px;
+    font-size: 24px;
+  }
+}

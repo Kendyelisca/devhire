@@ -28,7 +28,11 @@ const SOCKET_URL =
 export function SocketProvider({ children }) {
   const { user } = useAuth();
 
-  const token = user
+  const isRecruitmentUser =
+    user?.role === "candidate" ||
+    user?.role === "employer";
+
+  const token = isRecruitmentUser
     ? localStorage.getItem(TOKEN_KEY)
     : null;
 

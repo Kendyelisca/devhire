@@ -1,3 +1,4 @@
+import ReportJob from "../components/ReportJob";
 import SaveJobButton from "../components/SaveJobButton";
 import { useSavedJobs } from "../context/SavedJobsContext";
 import { useEffect, useState } from "react";
@@ -206,6 +207,13 @@ export default function JobDetailsPage() {
               </p>
             )}
           </>
+        )}
+
+        {!job.isDemo && (
+          <ReportJob
+            jobId={job.id}
+            jobTitle={job.role}
+          />
         )}
       </section>
     </main>

@@ -11,9 +11,18 @@ const AuthContext = createContext(null);
 const SESSION_KEY = "devhire-current-user";
 
 function normalizeUser(user) {
+  const roleMap = {
+    DEVELOPER: "candidate",
+    candidate: "candidate",
+    EMPLOYER: "employer",
+    employer: "employer",
+    ADMIN: "admin",
+    admin: "admin",
+  };
+
   return {
     ...user,
-    role: ["EMPLOYER", "employer"].includes(user.role) ? "employer" : user.role === "DEVELOPER" || user.role === "candidate" ? "candidate" : user.role,
+    role: roleMap[user.role] || user.role,
     company: user.employer?.companyName || "",
   };
 }

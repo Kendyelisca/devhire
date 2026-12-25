@@ -1,3 +1,4 @@
+import jobReportRoutes from "./routes/jobReport.routes.js";
 import "dotenv/config";
 import express from "express";
 import { createServer } from "node:http";
@@ -5,6 +6,7 @@ import cors from "cors";
 
 import { prisma } from "./config/prisma.js";
 import authRoutes from "./routes/auth.routes.js";
+import adminRoutes from "./routes/admin.routes.js";
 import developerRoutes from "./routes/developer.routes.js";
 import employerRoutes from "./routes/employer.routes.js";
 import jobRoutes from "./routes/job.routes.js";
@@ -45,9 +47,11 @@ app.get("/api/health", async (req, res) => {
 
 // Authentication routes
 app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
 app.use("/api/developers", developerRoutes);
 app.use("/api/employers", employerRoutes);
 app.use("/api/jobs", jobRoutes);
+app.use("/api/reports", jobReportRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/conversations", messagingRoutes);
 
