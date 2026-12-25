@@ -1,0 +1,562 @@
+/* DEVHIRE EMPLOYER DASHBOARD V2 */
+
+.ed-dashboard {
+  --ed-surface: #171b2d;
+  --ed-border: #30364b;
+  --ed-text: #f3f3ff;
+  --ed-muted: #9299ad;
+  --ed-accent: #aaa8ff;
+  --ed-primary: #7775ff;
+  color: var(--ed-text);
+}
+
+.ed-dashboard .ed-header-actions,
+.ed-dashboard .ed-action-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ed-dashboard .ed-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 36px 0 24px;
+}
+
+.ed-dashboard .ed-welcome h1 {
+  font-size: clamp(28px, 4vw, 44px);
+  letter-spacing: -1.5px;
+  line-height: 1.15;
+  margin: 12px 0;
+}
+
+.ed-dashboard .ed-welcome p {
+  color: var(--ed-muted);
+  line-height: 1.7;
+  max-width: 650px;
+}
+
+.ed-dashboard .ed-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.ed-dashboard .ed-toolbar > span {
+  font-size: 13px;
+  color: var(--ed-muted);
+}
+
+.ed-dashboard .ed-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.ed-dashboard .ed-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 22px;
+  background: var(--ed-surface);
+  border: 1px solid var(--ed-border);
+  border-radius: 16px;
+  text-decoration: none;
+  color: var(--ed-text);
+  transition: border-color 160ms, transform 160ms;
+}
+
+.ed-dashboard .ed-stat-card:hover {
+  border-color: var(--stat-color);
+  transform: translateY(-3px);
+}
+
+.ed-dashboard .ed-stat-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--ed-muted);
+  margin-bottom: 5px;
+}
+
+.ed-dashboard .ed-stat-icon,
+.ed-dashboard .ed-quick-icon,
+.ed-dashboard .ed-list-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--ed-accent);
+  background: #252941;
+}
+
+.ed-dashboard .ed-stat-icon {
+  color: var(--stat-color);
+  background: color-mix(
+    in srgb,
+    var(--stat-color) 12%,
+    var(--ed-surface)
+  );
+}
+
+.ed-dashboard .ed-stat-label {
+  color: var(--ed-muted);
+  font-size: 14px;
+}
+
+.ed-dashboard .ed-stat-value {
+  font-size: 36px;
+  line-height: 1.2;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ed-dashboard .ed-stat-description {
+  color: var(--ed-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ed-dashboard .ed-analytics {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.ed-dashboard .ed-analytics-side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.ed-dashboard .ed-analytics-side > .ed-panel {
+  flex: 1;
+}
+
+.ed-dashboard .ed-panel {
+  min-width: 0;
+  background: var(--ed-surface);
+  border: 1px solid var(--ed-border);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.ed-dashboard > .ed-panel {
+  margin-bottom: 24px;
+}
+
+.ed-dashboard .ed-panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.ed-dashboard .ed-panel-heading > svg {
+  color: var(--ed-accent);
+  flex-shrink: 0;
+}
+
+.ed-dashboard .ed-panel-heading h2 {
+  font-size: 20px;
+  letter-spacing: -0.4px;
+  margin: 6px 0;
+}
+
+.ed-dashboard .ed-panel-heading p {
+  font-size: 13px;
+  color: var(--ed-muted);
+  line-height: 1.6;
+}
+
+.ed-dashboard .ed-eyebrow {
+  color: var(--ed-accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+}
+
+.ed-dashboard .ed-pipeline {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+}
+
+.ed-dashboard .ed-pipeline-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 8px;
+  color: var(--ed-muted);
+}
+
+.ed-dashboard .ed-pipeline-label strong {
+  color: var(--ed-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ed-dashboard .ed-progress-track {
+  height: 8px;
+  background: #30364b;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.ed-dashboard .ed-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  transition: width 250ms ease;
+}
+
+.ed-dashboard .ed-vacancy-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.ed-dashboard .ed-summary-row,
+.ed-dashboard .ed-summary-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ed-dashboard .ed-summary-row {
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.ed-dashboard .ed-summary-label {
+  color: var(--ed-muted);
+}
+
+.ed-dashboard .ed-summary-dot,
+.ed-dashboard .ed-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.ed-dashboard .ed-dot-published {
+  background: #4ade80;
+}
+
+.ed-dashboard .ed-dot-draft {
+  background: #aaa8ff;
+}
+
+.ed-dashboard .ed-dot-closed {
+  background: #fbbf24;
+}
+
+.ed-dashboard .ed-dot-expired {
+  background: #fb7185;
+}
+
+.ed-dashboard .ed-panel-link,
+.ed-dashboard .ed-list-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--ed-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ed-dashboard .ed-panel-link:hover,
+.ed-dashboard .ed-list-action:hover {
+  color: var(--ed-text);
+}
+
+.ed-dashboard .ed-performance {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0 12px;
+}
+
+.ed-dashboard .ed-performance p {
+  color: var(--ed-muted);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.ed-dashboard .ed-performance strong {
+  font-size: 28px;
+  color: #4ade80;
+  font-variant-numeric: tabular-nums;
+}
+
+.ed-dashboard .ed-performance > div + div strong {
+  color: var(--ed-accent);
+}
+
+.ed-dashboard .ed-performance-note {
+  color: var(--ed-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.ed-dashboard .ed-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.ed-dashboard .ed-quick-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--ed-border);
+  border-radius: 14px;
+  background: var(--ed-surface);
+  color: var(--ed-text);
+  text-decoration: none;
+  transition: border-color 160ms;
+}
+
+.ed-dashboard .ed-quick-card:hover {
+  border-color: var(--ed-primary);
+}
+
+.ed-dashboard .ed-quick-card > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.ed-dashboard .ed-quick-card strong {
+  font-size: 14px;
+}
+
+.ed-dashboard .ed-quick-card p {
+  color: var(--ed-muted);
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.ed-dashboard .ed-quick-card > svg {
+  flex-shrink: 0;
+  color: var(--ed-accent);
+}
+
+.ed-dashboard .ed-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.ed-dashboard .ed-list-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 0;
+  border-top: 1px solid var(--ed-border);
+}
+
+.ed-dashboard .ed-list-info {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ed-dashboard .ed-list-info h3 {
+  font-size: 15px;
+  margin: 0 0 5px;
+}
+
+.ed-dashboard .ed-list-info p,
+.ed-dashboard .ed-list-info small {
+  color: var(--ed-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ed-dashboard .ed-list-info small {
+  display: block;
+  margin-top: 3px;
+}
+
+.ed-dashboard .ed-candidate-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #302b4d;
+  color: var(--ed-accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ed-dashboard .ed-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 20px;
+  padding: 6px 11px;
+  color: var(--ed-muted);
+  background: #252941;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ed-dashboard .ed-status-published,
+.ed-dashboard .ed-status-hired {
+  color: #4ade80;
+  background: #1b342e;
+}
+
+.ed-dashboard .ed-status-draft,
+.ed-dashboard .ed-status-shortlisted,
+.ed-dashboard .ed-status-submitted {
+  color: #aaa8ff;
+  background: #302b4d;
+}
+
+.ed-dashboard .ed-status-closed,
+.ed-dashboard .ed-status-interview {
+  color: #fbbf24;
+  background: #393125;
+}
+
+.ed-dashboard .ed-status-expired,
+.ed-dashboard .ed-status-rejected {
+  color: #fb7185;
+  background: #382530;
+}
+
+.ed-dashboard .ed-status-reviewing {
+  color: #60a5fa;
+  background: #23344d;
+}
+
+.ed-dashboard .ed-list-action {
+  flex-shrink: 0;
+  padding: 8px;
+}
+
+.ed-dashboard .ed-panel-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 110px;
+  padding: 24px 12px;
+  color: var(--ed-muted);
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.ed-dashboard a:focus-visible,
+.ed-dashboard button:focus-visible {
+  outline: 2px solid var(--ed-accent);
+  outline-offset: 4px;
+}
+
+@media (max-width: 1100px) {
+  .ed-dashboard .ed-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ed-dashboard .ed-quick-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 800px) {
+  .ed-dashboard .ed-analytics {
+    grid-template-columns: 1fr;
+  }
+
+  .ed-dashboard .ed-welcome {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 540px) {
+  .ed-dashboard .ed-stats {
+    gap: 10px;
+  }
+
+  .ed-dashboard .ed-stat-card {
+    padding: 14px;
+  }
+
+  .ed-dashboard .ed-stat-value {
+    font-size: 28px;
+  }
+
+  .ed-dashboard .ed-panel {
+    padding: 16px;
+  }
+
+  .ed-dashboard .ed-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ed-dashboard .ed-list-item {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .ed-dashboard .ed-list-info {
+    flex-basis: calc(100% - 60px);
+  }
+
+  .ed-dashboard .ed-list-action {
+    margin-left: auto;
+  }
+
+  .ed-dashboard .ed-welcome > .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .ed-dashboard .ed-panel-heading {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 360px) {
+  .ed-dashboard .ed-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-dashboard *,
+  .ed-dashboard *::before,
+  .ed-dashboard *::after {
+    transition: none !important;
+  }
+}
+
+/* END DEVHIRE EMPLOYER DASHBOARD V2 */

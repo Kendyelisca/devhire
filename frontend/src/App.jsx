@@ -6,6 +6,7 @@ import CandidateProfilePage from "./pages/CandidateProfilePage";
 import { useState } from "react";
 import "./App.css";
 import CreateJobPage from "./pages/employer/CreateJobPage";
+import EditJobPage from "./pages/employer/EditJobPage";
 import JobDetailsPage from "./pages/JobDetailsPage";
 import EmployerApplicationsPage from "./pages/employer/EmployerApplicationsPage";
 import jobs from "./data/jobs";
@@ -417,6 +418,7 @@ function App() {
             <Route path="/employer" element={<EmployerDashboard />} />
             <Route path="/employer/profile" element={<EmployerProfilePage />} />
             <Route path="/employer/jobs/new" element={<CreateJobPage />} />
+            <Route path="/employer/jobs/:id/edit" element={<EditJobPage />} />
             <Route path="/employer/jobs" element={<ManageJobsPage />} />
             <Route
               path="/employer/applications"

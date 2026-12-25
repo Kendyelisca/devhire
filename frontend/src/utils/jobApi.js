@@ -28,6 +28,30 @@ const workplaceLabels = {
   ONSITE: "On-site",
 };
 
+const statusLabels = {
+  DRAFT: "Draft",
+  PUBLISHED: "Published",
+  CLOSED: "Closed",
+  ARCHIVED: "Archived",
+  EXPIRED: "Expired",
+};
+
+export function getJobStatus(job, now = Date.now()) {
+  if (
+    job.status === "PUBLISHED" &&
+    job.expiresAt &&
+    new Date(job.expiresAt).getTime() <= now
+  ) {
+    return "EXPIRED";
+  }
+
+  return job.status || "UNKNOWN";
+}
+
+export function getJobStatusLabel(job) {
+  return statusLabels[getJobStatus(job)] || "Unknown";
+}
+
 export function normalizeJob(job) {
   const company = job.employer?.companyName || "Company";
 
@@ -53,28 +77,96 @@ export function normalizeJob(job) {
   };
 }
 
-export async function createJob(formData) {
+function splitItems(value, separator) {
+  if (Array.isArray(value)) {
+    return value.map((item) => item.trim()).filter(Boolean);
+  }
+
+  return (value || "")
+    .split(separator)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function serializeExpiration(value) {
+  if (value === null || value === "") {
+    return null;
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    throw new Error("Please provide a valid application deadline.");
+  }
+
+  return date.toISOString();
+}
+
+export function buildJobPayload(formData) {
   const payload = {
-    title: formData.role.trim(),
-    description: formData.description.trim(),
-    requirements: formData.requirements.trim(),
-    responsibilities: formData.responsibilities
-      .split("\n")
-      .map((item) => item.trim())
-      .filter(Boolean),
-    tags: formData.tags
-      .split(",")
-      .map((tag) => tag.trim())
-      .filter(Boolean),
+    title: (formData.role || "").trim(),
+    description: (formData.description || "").trim(),
+    requirements: Array.isArray(formData.requirements)
+      ? formData.requirements.join("\n").trim()
+      : (formData.requirements || "").trim(),
+    responsibilities: splitItems(
+      formData.responsibilities,
+      "\n",
+    ),
+    tags: splitItems(formData.tags, ","),
     workplaceType: workplaceTypes[formData.location],
     employmentType: employmentTypes[formData.type],
     experienceLevel: formData.experienceLevel,
-    salaryDisplay: formData.salary.trim(),
+    salaryDisplay: (formData.salary || "").trim(),
     currency: formData.currency,
   };
 
+  if (formData.geographicLocation !== undefined) {
+    payload.location = (formData.geographicLocation || "").trim();
+  }
+
+  if (formData.expiresAt !== undefined) {
+    payload.expiresAt = serializeExpiration(formData.expiresAt);
+  }
+
+  return payload;
+}
+
+export async function createJob(
+  formData,
+  status = "PUBLISHED",
+  requestKey,
+) {
+  if (!["DRAFT", "PUBLISHED"].includes(status)) {
+    throw new Error("Invalid job creation status.");
+  }
+
+  if (
+    requestKey !== undefined &&
+    (
+      typeof requestKey !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        requestKey,
+      )
+    )
+  ) {
+    throw new Error("Invalid job creation request key.");
+  }
+
+  const payload = {
+    ...buildJobPayload(formData),
+    status,
+  };
+
+  const headers = {};
+
+  if (requestKey !== undefined) {
+    headers["Idempotency-Key"] = requestKey;
+  }
+
   const data = await apiRequest("/employers/jobs", {
     method: "POST",
+    headers,
     body: JSON.stringify(payload),
   });
 
@@ -94,20 +186,52 @@ export async function getEmployerJobs() {
 }
 
 export async function getJobById(jobId) {
-  const data = await apiRequest(`/jobs/${jobId}`);
+  const data = await apiRequest(
+    `/jobs/${encodeURIComponent(jobId)}`,
+  );
+
+  return normalizeJob(data.job);
+}
+
+export async function getEmployerJobById(jobId) {
+  const data = await apiRequest(
+    `/employers/jobs/${encodeURIComponent(jobId)}`,
+  );
 
   return normalizeJob(data.job);
 }
 
 export async function updateJob(jobId, payload) {
-  return apiRequest(`/employers/jobs/${jobId}`, {
-    method: "PATCH",
-    body: JSON.stringify(payload),
-  });
+  return apiRequest(
+    `/employers/jobs/${encodeURIComponent(jobId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function updateJobStatus(jobId, status) {
+  if (!["PUBLISHED", "CLOSED", "ARCHIVED"].includes(status)) {
+    throw new Error("Invalid job status.");
+  }
+
+  const data = await apiRequest(
+    `/employers/jobs/${encodeURIComponent(jobId)}/status`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    },
+  );
+
+  return normalizeJob(data.job);
 }
 
 export async function deleteJob(jobId) {
-  return apiRequest(`/employers/jobs/${jobId}`, {
-    method: "DELETE",
-  });
+  return apiRequest(
+    `/employers/jobs/${encodeURIComponent(jobId)}`,
+    {
+      method: "DELETE",
+    },
+  );
 }

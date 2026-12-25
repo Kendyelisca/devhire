@@ -8,8 +8,10 @@ import {
 import {
   createJob,
   getMyJobs,
+  getEmployerJobById,
   updateJob,
   deleteJob,
+  updateJobStatus,
 } from "../controllers/job.controller.js";
 
 import {
@@ -31,7 +33,9 @@ router.patch("/me", updateMyProfile);
 // Job management
 router.post("/jobs", createJob);
 router.get("/jobs", getMyJobs);
+router.get("/jobs/:id", getEmployerJobById);
 router.patch("/jobs/:id", updateJob);
+router.patch("/jobs/:id/status", updateJobStatus);
 router.delete("/jobs/:id", deleteJob);
 
 // Recruitment management

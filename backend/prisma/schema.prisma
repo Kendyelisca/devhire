@@ -106,7 +106,8 @@ model Employer {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  jobs Job[]
+  jobs             Job[]
+  creationRequests JobCreationRequest[]
 
   @@map("employers")
 }
@@ -136,7 +137,8 @@ model Job {
 
   employer     Employer      @relation(fields: [employerId], references: [id], onDelete: Cascade)
   applications Application[]
-  savedBy      SavedJob[]
+  savedBy         SavedJob[]
+  creationRequest JobCreationRequest?
 
   @@index([employerId])
   @@index([status, createdAt])
@@ -191,4 +193,19 @@ model SavedJob {
 
   @@unique([userId, jobId])
   @@map("saved_jobs")
+}
+
+model JobCreationRequest {
+  id          String   @id @default(uuid()) @db.Uuid
+  employerId  String   @db.Uuid
+  requestKey  String   @db.Uuid
+  payloadHash String   @db.VarChar(64)
+  jobId       String   @unique @db.Uuid
+  createdAt   DateTime @default(now())
+
+  employer Employer @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  job      Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([employerId, requestKey])
+  @@map("job_creation_requests")
 }
