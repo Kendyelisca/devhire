@@ -237,7 +237,7 @@ export default function AdminMfaVerification({
 
       <p>
         {enrolling
-          ? "Scan the QR code with your authenticator app to enable two-step verification."
+          ? "Use the authenticator configured through authorized administrator provisioning, then enter your six-digit code."
           : method === "totp"
             ? "Enter the six-digit code from your authenticator app."
             : "Enter one of your unused emergency recovery codes."}

@@ -13,6 +13,7 @@ import { useAuth } from "./AuthContext";
 import {
   TOKEN_KEY,
   notifySessionExpired,
+  refreshSession,
 } from "../utils/api";
 
 const SocketContext = createContext(null);
@@ -81,13 +82,14 @@ function SocketSession({
     if (!userId || !sessionToken) return;
 
     let disposed = false;
+    let recovering = false;
+    let recoveryAttempted = false;
 
     const client = io(SOCKET_URL, {
       autoConnect: false,
 
-      auth: {
-        token: sessionToken,
-      },
+      withCredentials: true,
+      transports: ["websocket"],
 
       reconnection: true,
       reconnectionAttempts: Infinity,
@@ -113,12 +115,14 @@ function SocketSession({
       if (
         disposed ||
         !isCurrentSession() ||
-        payload?.userId !== userId
+        payload?.userId !== userId ||
+        payload?.sessionId !== sessionToken
       ) {
         client.disconnect();
         return;
       }
 
+      recoveryAttempted = false;
       setConnectionStatus("connected");
       setConnectionError("");
 
@@ -137,24 +141,81 @@ function SocketSession({
       );
     }
 
+    function expireSession() {
+      if (disposed || !isCurrentSession()) return;
+
+      client.disconnect();
+
+      setConnectionStatus("unauthorized");
+      setConnectionError(
+        "Your session has expired. Please sign in again.",
+      );
+
+      notifySessionExpired(sessionToken);
+    }
+
+    async function recoverConnection() {
+      if (
+        disposed ||
+        recovering ||
+        !isCurrentSession()
+      ) {
+        return;
+      }
+
+      if (recoveryAttempted) {
+        expireSession();
+        return;
+      }
+
+      recoveryAttempted = true;
+      recovering = true;
+
+      client.disconnect();
+
+      setConnectionStatus("reconnecting");
+      setConnectionError("");
+
+      try {
+        const refreshed =
+          await refreshSession(sessionToken);
+
+        if (disposed || !isCurrentSession()) {
+          return;
+        }
+
+        if (!refreshed) {
+          expireSession();
+          return;
+        }
+
+        client.connect();
+      } catch {
+        if (disposed || !isCurrentSession()) {
+          return;
+        }
+
+        recoveryAttempted = false;
+
+        setConnectionStatus("disconnected");
+        setConnectionError(
+          "Unable to restore the live connection.",
+        );
+      } finally {
+        recovering = false;
+      }
+    }
+
     function handleConnectError(error) {
       if (disposed) return;
 
-      if (
-        !isCurrentSession() ||
-        error.data?.code === "UNAUTHORIZED"
-      ) {
+      if (!isCurrentSession()) {
         client.disconnect();
+        return;
+      }
 
-        setConnectionStatus("unauthorized");
-        setConnectionError(
-          "Your session has expired. Please sign in again.",
-        );
-
-        if (error.data?.code === "UNAUTHORIZED") {
-          notifySessionExpired(sessionToken);
-        }
-
+      if (error.data?.code === "UNAUTHORIZED") {
+        void recoverConnection();
         return;
       }
 
@@ -169,17 +230,15 @@ function SocketSession({
       );
     }
 
-    function handleExpired() {
+    function handleExpired(payload) {
       if (disposed) return;
 
-      client.disconnect();
+      if (payload?.code === "TOKEN_EXPIRED") {
+        void recoverConnection();
+        return;
+      }
 
-      setConnectionStatus("unauthorized");
-      setConnectionError(
-        "Your session has expired. Please sign in again.",
-      );
-
-      notifySessionExpired(sessionToken);
+      expireSession();
     }
 
     function handleReconnectAttempt() {

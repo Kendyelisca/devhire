@@ -1,14 +1,26 @@
-import { createAdminMfaChallenge } from "../services/adminMfa.service.js";
+import { z } from "zod";
+
+import {
+  createAdminMfaChallenge,
+} from "../services/adminMfa.service.js";
+
 import {
   issueEmailVerification,
 } from "../services/emailVerification.service.js";
-import { z } from "zod";
+
 import {
   registerDeveloper as createDeveloper,
   registerEmployer as createEmployer,
   loginUser,
 } from "../services/auth.service.js";
-import { generateToken } from "../utils/jwt.js";
+
+import {
+  createAuthSession,
+} from "../services/session.service.js";
+
+import {
+  sendSessionResponse,
+} from "../utils/sessionResponse.js";
 
 const passwordSchema = z
   .string()
@@ -62,18 +74,16 @@ const validate = (schema, body, res) => {
   return result.data;
 };
 
-const sendAuthResponse = (res, user, status = 200) => {
-  const accessToken = generateToken(user);
+const sendAuthResponse = async (
+  res,
+  user,
+  status = 200,
+) => {
+  const result = await createAuthSession(user);
 
-  const { sessionVersion, ...publicUser } = user;
-
-  res.set("Cache-Control", "private, no-store");
-
-  return res.status(status).json({
-    user: publicUser,
-    accessToken,
-    tokenType: "Bearer",
-    expiresIn: 3600,
+  return sendSessionResponse(res, result, {
+    status,
+    publicUser: user,
   });
 };
 
@@ -91,11 +101,10 @@ export const registerDeveloper = async (req, res, next) => {
 
   try {
     const user = await createDeveloper(data);
-    const response = sendAuthResponse(res, user, 201);
 
     scheduleEmailVerification(user.id);
 
-    return response;
+    return await sendAuthResponse(res, user, 201);
   } catch (error) {
     if (error.code === "P2002") {
       return res.status(409).json({
@@ -103,7 +112,7 @@ export const registerDeveloper = async (req, res, next) => {
       });
     }
 
-    next(error);
+    return next(error);
   }
 };
 
@@ -113,11 +122,10 @@ export const registerEmployer = async (req, res, next) => {
 
   try {
     const user = await createEmployer(data);
-    const response = sendAuthResponse(res, user, 201);
 
     scheduleEmailVerification(user.id);
 
-    return response;
+    return await sendAuthResponse(res, user, 201);
   } catch (error) {
     if (error.code === "P2002") {
       return res.status(409).json({
@@ -125,7 +133,7 @@ export const registerEmployer = async (req, res, next) => {
       });
     }
 
-    next(error);
+    return next(error);
   }
 };
 
@@ -146,7 +154,7 @@ export const login = async (req, res, next) => {
       return res.json(challenge);
     }
 
-    return sendAuthResponse(res, user);
+    return await sendAuthResponse(res, user);
   } catch (error) {
     if (error.status === 401) {
       return res.status(401).json({
@@ -154,12 +162,15 @@ export const login = async (req, res, next) => {
       });
     }
 
-    next(error);
+    return next(error);
   }
 };
 
 export const getCurrentUser = (req, res) => {
   return res.json({
     user: req.user,
+    authenticated: true,
+    sessionId: req.auth.sessionId,
+    sessionExpiresAt: req.auth.expiresAt,
   });
 };

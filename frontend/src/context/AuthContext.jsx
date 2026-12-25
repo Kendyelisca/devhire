@@ -1,4 +1,9 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 
 import {
   apiRequest,
@@ -10,141 +15,188 @@ const AuthContext = createContext(null);
 
 const SESSION_KEY = "devhire-current-user";
 
+function withAuthLock(operation) {
+  if (navigator.locks?.request) {
+    return navigator.locks.request(
+      "devhire-session-refresh",
+      operation,
+    );
+  }
+
+  return operation();
+}
+
 function normalizeUser(user) {
+  if (!user) return null;
+
   const roleMap = {
     DEVELOPER: "candidate",
-    candidate: "candidate",
     EMPLOYER: "employer",
-    employer: "employer",
     ADMIN: "admin",
+    candidate: "candidate",
+    employer: "employer",
     admin: "admin",
   };
 
   return {
     ...user,
     role: roleMap[user.role] || user.role,
-    company: user.employer?.companyName || "",
+    company:
+      user.employer?.companyName ||
+      user.company ||
+      "",
   };
 }
 
+function clearLocalSession() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem("devhire-access-token");
+}
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    const token = localStorage.getItem(TOKEN_KEY);
+  const [user, setUser] = useState(null);
 
-    if (!token) return null;
+  const [initializing, setInitializing] =
+    useState(true);
 
-    try {
-      const storedUser = JSON.parse(localStorage.getItem(SESSION_KEY));
+  const [initializationError, setInitializationError] =
+    useState("");
 
-      return storedUser ? normalizeUser(storedUser) : null;
-    } catch {
-      return null;
+  function saveSession(data) {
+    if (
+      data.authenticated !== true ||
+      typeof data.sessionId !== "string" ||
+      !data.sessionId ||
+      !data.user?.id
+    ) {
+      throw new Error(
+        "Invalid authentication response.",
+      );
     }
-  });
+
+    const normalized = normalizeUser(data.user);
+
+    localStorage.setItem(
+      TOKEN_KEY,
+      data.sessionId,
+    );
+
+    localStorage.removeItem(SESSION_KEY);
+
+    setUser(normalized);
+
+    return normalized;
+  }
 
   useEffect(() => {
-    let disposed = false;
+    let active = true;
+    let revision = 0;
 
     localStorage.removeItem("devhire-users");
+    localStorage.removeItem("devhire-current-user");
 
-    function clearSession(expectedToken) {
-      if (
-        !expectedToken ||
-        localStorage.getItem(TOKEN_KEY) !== expectedToken
-      ) return;
+    async function synchronizeAccount() {
+      const currentRevision = ++revision;
 
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(SESSION_KEY);
+      const expectedSessionId =
+        localStorage.getItem(TOKEN_KEY);
 
-      setUser(null);
+      try {
+        const data = await apiRequest(
+          "/auth/me",
+          { cache: "no-store" },
+        );
+
+        if (
+          !active ||
+          currentRevision !== revision ||
+          localStorage.getItem(TOKEN_KEY) !==
+            expectedSessionId
+        ) {
+          return;
+        }
+
+        saveSession(data);
+        setInitializationError("");
+      } catch (error) {
+        if (
+          !active ||
+          currentRevision !== revision ||
+          localStorage.getItem(TOKEN_KEY) !==
+            expectedSessionId
+        ) {
+          return;
+        }
+
+        if (error.status === 401) {
+          clearLocalSession();
+          setUser(null);
+          setInitializationError("");
+        } else {
+          setInitializationError(
+            "Unable to verify your session. Please try again.",
+          );
+        }
+      } finally {
+        if (
+          active &&
+          currentRevision === revision
+        ) {
+          setInitializing(false);
+        }
+      }
     }
 
     function handleSessionExpired(event) {
-      clearSession(event.detail?.token);
-    }
+      const expectedToken = event.detail?.token;
 
-    function synchronizeStoredSession(event) {
       if (
-        event.key !== null &&
-        event.key !== TOKEN_KEY &&
-        event.key !== SESSION_KEY
-      ) return;
-
-      const token = localStorage.getItem(TOKEN_KEY);
-
-      if (!token) {
-        setUser(null);
+        expectedToken &&
+        localStorage.getItem(TOKEN_KEY) !==
+          expectedToken
+      ) {
         return;
       }
 
-      try {
-        const storedUser = JSON.parse(
-          localStorage.getItem(SESSION_KEY),
-        );
-
-        setUser(
-          storedUser?.id
-            ? normalizeUser(storedUser)
-            : null,
-        );
-      } catch {
-        setUser(null);
-      }
+      revision += 1;
+      clearLocalSession();
+      setUser(null);
+      setInitializing(false);
+      setInitializationError("");
     }
 
-    async function synchronizeAccount() {
-      const token = localStorage.getItem(TOKEN_KEY);
-
-      if (!token || disposed) return;
-
-      try {
-        const data = await apiRequest("/auth/me", {
-          cache: "no-store",
-        });
-
-        if (
-          disposed ||
-          localStorage.getItem(TOKEN_KEY) !== token ||
-          !data.user?.id
-        ) return;
-
-        let storedUser = null;
-
-        try {
-          storedUser = JSON.parse(
-            localStorage.getItem(SESSION_KEY),
-          );
-        } catch {
-          // Ignore invalid cached account data.
-        }
-
-        const updatedUser = normalizeUser({
-          ...(storedUser?.id === data.user.id
-            ? storedUser
-            : {}),
-          ...data.user,
-        });
-
-        const serialized = JSON.stringify(updatedUser);
-
-        if (
-          localStorage.getItem(SESSION_KEY) !== serialized
-        ) {
-          localStorage.setItem(SESSION_KEY, serialized);
-        }
-
-        setUser(updatedUser);
-      } catch (error) {
-        if (!disposed && error.status === 401) {
-          clearSession(token);
-        }
+    function handleStorage(event) {
+      if (
+        event.key !== TOKEN_KEY &&
+        event.key !== null
+      ) {
+        return;
       }
+
+      revision += 1;
+      setUser(null);
+
+      if (!localStorage.getItem(TOKEN_KEY)) {
+        setInitializing(false);
+        return;
+      }
+
+      setInitializing(true);
+      void synchronizeAccount();
     }
 
-    function handleVisibilityChange() {
-      if (document.visibilityState === "visible") {
+    function handleVisibility() {
+      if (
+        document.visibilityState === "visible" &&
+        localStorage.getItem(TOKEN_KEY)
+      ) {
         void synchronizeAccount();
       }
+    }
+
+    function handleOnline() {
+      void synchronizeAccount();
     }
 
     window.addEventListener(
@@ -154,28 +206,24 @@ export function AuthProvider({ children }) {
 
     window.addEventListener(
       "storage",
-      synchronizeStoredSession,
+      handleStorage,
     );
 
     window.addEventListener(
       "online",
-      synchronizeAccount,
+      handleOnline,
     );
 
     document.addEventListener(
       "visibilitychange",
-      handleVisibilityChange,
+      handleVisibility,
     );
 
-    if (localStorage.getItem(TOKEN_KEY)) {
-      void synchronizeAccount();
-    } else {
-      localStorage.removeItem(SESSION_KEY);
-      setUser(null);
-    }
+    void synchronizeAccount();
 
     return () => {
-      disposed = true;
+      active = false;
+      revision += 1;
 
       window.removeEventListener(
         SESSION_EXPIRED_EVENT,
@@ -184,67 +232,74 @@ export function AuthProvider({ children }) {
 
       window.removeEventListener(
         "storage",
-        synchronizeStoredSession,
+        handleStorage,
       );
 
       window.removeEventListener(
         "online",
-        synchronizeAccount,
+        handleOnline,
       );
 
       document.removeEventListener(
         "visibilitychange",
-        handleVisibilityChange,
+        handleVisibility,
       );
     };
   }, []);
 
-  function saveSession(data) {
-    const normalizedUser = normalizeUser(data.user);
+  async function registerInternal(payload) {
+    const isEmployer =
+      payload.role === "employer" ||
+      payload.role === "EMPLOYER";
 
-    localStorage.setItem(TOKEN_KEY, data.accessToken);
+    const endpoint = isEmployer
+      ? "/auth/register/employer"
+      : "/auth/register";
 
-    localStorage.setItem(SESSION_KEY, JSON.stringify(normalizedUser));
-
-    setUser(normalizedUser);
-
-    return normalizedUser;
-  }
-
-  async function register({ name, email, password, role, company }) {
-    const isEmployer = role === "employer";
-
-    const endpoint = isEmployer ? "/auth/register/employer" : "/auth/register";
-
-    const payload = {
-      name,
-      email,
-      password,
-      ...(isEmployer ? { companyName: company } : {}),
+    const body = {
+      name: payload.name,
+      email: payload.email,
+      password: payload.password,
+      ...(isEmployer
+        ? {
+            companyName:
+              payload.companyName ||
+              payload.company,
+          }
+        : {}),
     };
 
     const data = await apiRequest(endpoint, {
       method: "POST",
-      body: JSON.stringify(payload),
+      cache: "no-store",
+      body: JSON.stringify(body),
     });
 
     return saveSession(data);
   }
 
-  async function login(email, password) {
-    const data = await apiRequest("/auth/login", {
-      method: "POST",
-      cache: "no-store",
-      body: JSON.stringify({ email, password }),
-    });
+  async function loginInternal(email, password) {
+    const data = await apiRequest(
+      "/auth/login",
+      {
+        method: "POST",
+        cache: "no-store",
+        body: JSON.stringify({
+          email,
+          password,
+        }),
+      },
+    );
 
     if (data.mfaRequired === true) {
       if (
         !data.challengeToken ||
         !data.expiresAt ||
-        data.accessToken
+        data.authenticated === true
       ) {
-        throw new Error("Invalid verification challenge.");
+        throw new Error(
+          "Invalid MFA challenge.",
+        );
       }
 
       return data;
@@ -253,29 +308,34 @@ export function AuthProvider({ children }) {
     return saveSession(data);
   }
 
-  async function verifyAdminMfa({
+  async function verifyAdminMfaInternal({
     challengeToken,
     code,
     method = "totp",
   }) {
-    const data = await apiRequest("/auth/mfa/verify", {
-      method: "POST",
-      cache: "no-store",
-      body: JSON.stringify({
-        challengeToken,
-        code,
-        method,
-      }),
-    });
+    const data = await apiRequest(
+      "/auth/mfa/verify",
+      {
+        method: "POST",
+        cache: "no-store",
+        body: JSON.stringify({
+          challengeToken,
+          code,
+          method,
+        }),
+      },
+    );
 
     if (
+      data.authenticated !== true ||
       data.mfaVerified !== true ||
       data.user?.role !== "ADMIN" ||
       data.user?.mfaEnabled !== true ||
-      typeof data.accessToken !== "string" ||
-      !data.accessToken
+      !data.sessionId
     ) {
-      throw new Error("Invalid administrator authentication response.");
+      throw new Error(
+        "Administrator verification failed.",
+      );
     }
 
     return data;
@@ -285,115 +345,171 @@ export function AuthProvider({ children }) {
     if (
       data.mfaVerified !== true ||
       data.user?.role !== "ADMIN" ||
-      data.user?.mfaEnabled !== true ||
-      typeof data.accessToken !== "string" ||
-      !data.accessToken
+      data.user?.mfaEnabled !== true
     ) {
-      throw new Error("Administrator verification required.");
+      throw new Error(
+        "Administrator verification required.",
+      );
     }
 
-    return saveSession({
-      user: data.user,
-      accessToken: data.accessToken,
-    });
-  }
-
-  function synchronizeEmployerProfile(profile) {
-    const token = localStorage.getItem(TOKEN_KEY);
-
-    if (!token || user?.role !== "employer") return;
-
-    if (!profile || profile.id !== user.employer?.id) return;
-
-    const updatedUser = normalizeUser({
-      ...user,
-      employer: {
-        ...user.employer,
-        ...profile,
-      },
-    });
-
-    localStorage.setItem(
-      SESSION_KEY,
-      JSON.stringify(updatedUser)
-    );
-
-    setUser(updatedUser);
+    return saveSession(data);
   }
 
   async function refreshCurrentUser() {
-    const sessionToken = localStorage.getItem(TOKEN_KEY);
+    const sessionId =
+      localStorage.getItem(TOKEN_KEY);
 
-    if (!sessionToken) return null;
+    if (!sessionId) return null;
 
-    try {
-      const data = await apiRequest("/auth/me", {
-        cache: "no-store",
-      });
+    const data = await apiRequest(
+      "/auth/me",
+      { cache: "no-store" },
+    );
+
+    if (
+      localStorage.getItem(TOKEN_KEY) !==
+        sessionId ||
+      data.sessionId !== sessionId
+    ) {
+      return null;
+    }
+
+    return saveSession(data);
+  }
+
+  function synchronizeEmployerProfile(profile) {
+    if (!localStorage.getItem(TOKEN_KEY)) {
+      return;
+    }
+
+    setUser((current) => {
+      if (
+        !current ||
+        current.role !== "employer"
+      ) {
+        return current;
+      }
 
       if (
-        localStorage.getItem(TOKEN_KEY) !== sessionToken
+        profile?.id &&
+        current.employer?.id &&
+        profile.id !== current.employer.id
       ) {
-        return null;
+        return current;
       }
 
-      if (!data.user?.id) {
-        throw new Error("Invalid account response.");
-      }
-
-      const normalizedUser = normalizeUser(data.user);
-
-      let storedUser = null;
-
-      try {
-        storedUser = JSON.parse(
-          localStorage.getItem(SESSION_KEY),
-        );
-      } catch {
-        // Ignore invalid cached account data.
-      }
-
-      const updatedUser = normalizeUser({
-        ...(storedUser?.id === normalizedUser.id
-          ? storedUser
-          : {}),
-        ...data.user,
+      return normalizeUser({
+        ...current,
+        employer: {
+          ...current.employer,
+          ...profile,
+        },
       });
+    });
+  }
 
-      localStorage.setItem(
-        SESSION_KEY,
-        JSON.stringify(updatedUser),
-      );
+  async function logoutInternal() {
+    const sessionId =
+      localStorage.getItem(TOKEN_KEY);
 
-      setUser(updatedUser);
+    await apiRequest("/auth/logout", {
+      method: "POST",
+      cache: "no-store",
+    });
 
-      return updatedUser;
-    } catch (error) {
-      if (
-        error.status === 401 &&
-        localStorage.getItem(TOKEN_KEY) === sessionToken
-      ) {
-        logout();
-      }
-
-      throw error;
+    if (
+      localStorage.getItem(TOKEN_KEY) ===
+      sessionId
+    ) {
+      clearLocalSession();
+      setUser(null);
     }
   }
 
+  function register(payload) {
+    return withAuthLock(
+      () => registerInternal(payload),
+    );
+  }
+
+  function login(email, password) {
+    return withAuthLock(
+      () => loginInternal(email, password),
+    );
+  }
+
+  function verifyAdminMfa(payload) {
+    return withAuthLock(
+      () => verifyAdminMfaInternal(payload),
+    );
+  }
+
   function logout() {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(SESSION_KEY);
-    setUser(null);
+    const expectedSessionId =
+      localStorage.getItem(TOKEN_KEY);
+
+    return withAuthLock(() => {
+      if (
+        localStorage.getItem(TOKEN_KEY) !==
+        expectedSessionId
+      ) {
+        return;
+      }
+
+      return logoutInternal();
+    });
   }
 
   async function updatePassword() {
-    throw new Error("Password reset is not connected to the backend yet.");
+    throw new Error(
+      "Password updates are not connected.",
+    );
+  }
+
+  if (initializing || initializationError) {
+    return (
+      <main
+        style={{
+          minHeight: "100vh",
+          display: "grid",
+          placeItems: "center",
+          background: "#101322",
+          color: "#e5e7eb",
+        }}
+      >
+        <div
+          style={{
+            textAlign: "center",
+            padding: 24,
+          }}
+        >
+          <h2>DevHire</h2>
+
+          <p>
+            {initializing
+              ? "Verifying your session..."
+              : initializationError}
+          </p>
+
+          {!initializing && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => window.location.reload()}
+            >
+              Try again
+            </button>
+          )}
+        </div>
+      </main>
+    );
   }
 
   return (
     <AuthContext.Provider
       value={{
         user,
+        initializing,
         register,
         login,
         verifyAdminMfa,
@@ -413,7 +529,9 @@ export function useAuth() {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider.");
+    throw new Error(
+      "useAuth must be used within AuthProvider.",
+    );
   }
 
   return context;

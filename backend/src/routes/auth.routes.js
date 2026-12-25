@@ -1,3 +1,12 @@
+import {
+  refreshSession,
+  logoutSession,
+} from "../controllers/session.controller.js";
+
+import {
+  protectAgainstCsrf,
+} from "../middleware/csrf.middleware.js";
+
 import { rateLimit } from "express-rate-limit";
 import { verifyAdminMfa } from "../controllers/adminMfa.controller.js";
 import { loginLimiter, registrationLimiter } from "../middleware/security.middleware.js";
@@ -34,6 +43,32 @@ import {
 import { authenticate } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
+
+const sessionRefreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 120,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  handler(req, res) {
+    return res.status(429).json({
+      message: "Too many session refresh requests.",
+    });
+  },
+});
+
+router.post(
+  "/refresh",
+  protectAgainstCsrf,
+  sessionRefreshLimiter,
+  refreshSession,
+);
+
+router.post(
+  "/logout",
+  protectAgainstCsrf,
+  logoutSession,
+);
+
 
 const mfaVerificationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

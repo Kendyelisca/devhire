@@ -49,6 +49,7 @@ export const apiCors = cors({
     "Content-Type",
     "Authorization",
     "Idempotency-Key",
+    "X-DevHire-Request",
   ],
 
   exposedHeaders: [
@@ -58,7 +59,7 @@ export const apiCors = cors({
     "Content-Disposition",
   ],
 
-  credentials: false,
+  credentials: true,
   maxAge: 600,
   optionsSuccessStatus: 204,
 });

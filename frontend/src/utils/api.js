@@ -1,26 +1,35 @@
 export const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000/api";
 
-export const TOKEN_KEY = "devhire-access-token";
+export const TOKEN_KEY = "devhire-session-id";
 
 export const SESSION_EXPIRED_EVENT =
   "devhire:session-expired";
 
+localStorage.removeItem("devhire-access-token");
+
 const PUBLIC_AUTH_ENDPOINTS = new Set([
   "/auth/login",
-  "/auth/mfa/verify",
   "/auth/register",
   "/auth/register/employer",
+  "/auth/mfa/verify",
   "/auth/verify-email",
   "/auth/forgot-password",
   "/auth/reset-password",
+  "/auth/refresh",
+  "/auth/logout",
 ]);
+
+let refreshPromise = null;
 
 export function notifySessionExpired(token) {
   if (
     !token ||
     localStorage.getItem(TOKEN_KEY) !== token
-  ) return;
+  ) {
+    return;
+  }
 
   window.dispatchEvent(
     new CustomEvent(SESSION_EXPIRED_EVENT, {
@@ -29,55 +38,199 @@ export function notifySessionExpired(token) {
   );
 }
 
-export async function apiRequest(endpoint, options = {}) {
-  const isPublicAuth = PUBLIC_AUTH_ENDPOINTS.has(
-    endpoint.split("?")[0],
-  );
-
-  const token = isPublicAuth
-    ? null
-    : localStorage.getItem(TOKEN_KEY);
-
+async function sendRequest(endpoint, options = {}) {
   const headers = new Headers(options.headers || {});
 
-  const isFormData = options.body instanceof FormData;
+  const method = (
+    options.method || "GET"
+  ).toUpperCase();
 
-  if (options.body && !isFormData) {
-    if (!headers.has("Content-Type")) {
-      headers.set("Content-Type", "application/json");
-    }
+  headers.delete("Authorization");
+
+  if (
+    !["GET", "HEAD", "OPTIONS"].includes(method)
+  ) {
+    headers.set("X-DevHire-Request", "1");
   }
 
-  if (isFormData) {
-    headers.delete("Content-Type");
+  if (
+    options.body &&
+    !(options.body instanceof FormData) &&
+    !headers.has("Content-Type")
+  ) {
+    headers.set(
+      "Content-Type",
+      "application/json",
+    );
   }
 
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
-
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+  return fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
     headers,
+    credentials: "include",
   });
+}
 
-  const data = await response.json().catch(() => ({}));
+async function readResponse(response) {
+  const data = await response.json().catch(
+    () => ({}),
+  );
 
   if (!response.ok) {
-    if (
-      response.status === 401 &&
-      token &&
-      !isPublicAuth
-    ) {
-      notifySessionExpired(token);
-    }
-    const error = new Error(data.message || "Something went wrong.");
+    const error = new Error(
+      data.message || "Request failed.",
+    );
 
     error.status = response.status;
-    error.details = data.errors;
+    error.details = data.errors || [];
 
     throw error;
   }
 
   return data;
+}
+
+export async function refreshSession(
+  expectedSessionId = localStorage.getItem(TOKEN_KEY),
+) {
+  if (!expectedSessionId) {
+    return false;
+  }
+
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  const renew = async () => {
+    if (
+      localStorage.getItem(TOKEN_KEY) !==
+      expectedSessionId
+    ) {
+      return false;
+    }
+
+    // Another tab may have refreshed while
+    // this tab was waiting for the lock.
+    const current = await sendRequest(
+      "/auth/me",
+      { cache: "no-store" },
+    );
+
+    if (current.ok) {
+      const data = await readResponse(current);
+
+      return (
+        data.sessionId === expectedSessionId &&
+        localStorage.getItem(TOKEN_KEY) ===
+          expectedSessionId
+      );
+    }
+
+    if (current.status !== 401) {
+      await readResponse(current);
+      return false;
+    }
+
+    const response = await sendRequest(
+      "/auth/refresh",
+      {
+        method: "POST",
+        cache: "no-store",
+      },
+    );
+
+    if (response.status === 401) {
+      notifySessionExpired(expectedSessionId);
+      return false;
+    }
+
+    const data = await readResponse(response);
+
+    return (
+      data.authenticated === true &&
+      data.sessionId === expectedSessionId &&
+      localStorage.getItem(TOKEN_KEY) ===
+        expectedSessionId
+    );
+  };
+
+  refreshPromise = (
+    navigator.locks?.request
+      ? navigator.locks.request(
+          "devhire-session-refresh",
+          renew,
+        )
+      : Promise.resolve(false)
+  ).finally(() => {
+    refreshPromise = null;
+  });
+
+  return refreshPromise;
+}
+
+async function requiresAuthentication(response) {
+  if (response.status !== 401) {
+    return false;
+  }
+
+  const data = await response.clone().json().catch(
+    () => ({}),
+  );
+
+  return data.code === "AUTH_REQUIRED";
+}
+
+export async function authenticatedFetch(
+  endpoint,
+  options = {},
+) {
+  const sessionId = localStorage.getItem(TOKEN_KEY);
+
+  const isPublic = PUBLIC_AUTH_ENDPOINTS.has(
+    endpoint.split("?")[0],
+  );
+
+  let response = await sendRequest(
+    endpoint,
+    options,
+  );
+
+  if (
+    await requiresAuthentication(response) &&
+    !isPublic &&
+    sessionId &&
+    localStorage.getItem(TOKEN_KEY) === sessionId
+  ) {
+    const refreshed = await refreshSession(
+      sessionId,
+    );
+
+    if (
+      refreshed &&
+      localStorage.getItem(TOKEN_KEY) === sessionId
+    ) {
+      response = await sendRequest(
+        endpoint,
+        options,
+      );
+    }
+
+    if (await requiresAuthentication(response)) {
+      notifySessionExpired(sessionId);
+    }
+  }
+
+  return response;
+}
+
+export async function apiRequest(
+  endpoint,
+  options = {},
+) {
+  const response = await authenticatedFetch(
+    endpoint,
+    options,
+  );
+
+  return readResponse(response);
 }

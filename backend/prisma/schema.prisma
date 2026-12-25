@@ -58,6 +58,7 @@ enum ApplicationStatus {
 }
 
 model User {
+  authSessions          AuthSession[]
   adminMfa              AdminMfa?
   adminMfaChallenges    AdminMfaChallenge[]
   adminMfaRecoveryCodes AdminMfaRecoveryCode[]
@@ -446,4 +447,38 @@ model AdminMfaRecoveryCode {
   @@unique([userId, codeHash])
   @@index([userId, consumedAt])
   @@map("admin_mfa_recovery_codes")
+}
+
+model AuthSession {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @db.Uuid
+  sessionVersion Int
+  mfaVerified    Boolean   @default(false)
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  lastUsedAt     DateTime  @default(now())
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens SessionRefreshToken[]
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("auth_sessions")
+}
+
+model SessionRefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  sessionId  String    @db.Uuid
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  session AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, consumedAt])
+  @@index([expiresAt])
+  @@map("session_refresh_tokens")
 }

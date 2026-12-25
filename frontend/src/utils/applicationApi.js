@@ -1,4 +1,4 @@
-import { apiRequest, API_BASE_URL, TOKEN_KEY } from "./api";
+import { apiRequest, authenticatedFetch, TOKEN_KEY } from "./api";
 
 export const APPLICATION_STATUS_LABELS = {
   SUBMITTED: "Submitted",
@@ -93,14 +93,17 @@ export async function downloadApplicationCV(
     throw error;
   }
 
-  const response = await fetch(
-    `${API_BASE_URL}/employers/applications/${applicationId}/cv`,
+  const response = await authenticatedFetch(
+    `/employers/applications/${applicationId}/cv`,
     {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      method: "GET",
+      cache: "no-store",
     },
   );
+
+  if (localStorage.getItem(TOKEN_KEY) !== token) {
+    throw new Error("Authentication session changed.");
+  }
 
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
@@ -113,6 +116,9 @@ export async function downloadApplicationCV(
   }
 
   const blob = await response.blob();
+  if (localStorage.getItem(TOKEN_KEY) !== token) {
+    throw new Error("Authentication session changed.");
+  }
   const fileUrl = URL.createObjectURL(blob);
   const downloadLink = document.createElement("a");
 

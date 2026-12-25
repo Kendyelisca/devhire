@@ -1,3 +1,8 @@
+import cookieParser from "cookie-parser";
+import { readAccessCookie } from "../utils/authCookies.js";
+import { authenticateSessionToken } from "../services/sessionAuthentication.service.js";
+import { getActiveAuthSession } from "../services/session.service.js";
+
 import {
   securityConfig,
   isAllowedOrigin,
@@ -22,7 +27,6 @@ let io = null;
 const allowedRoles = new Set([
   "DEVELOPER",
   "EMPLOYER",
-  "ADMIN",
 ]);
 
 function userRoom(userId) {
@@ -54,7 +58,7 @@ export function initializeSocketServer(httpServer) {
     cors: {
       origin: allowedOrigins,
       methods: ["GET", "POST"],
-      credentials: false,
+      credentials: true,
     },
 
     allowRequest: (request, callback) => {
@@ -76,62 +80,45 @@ export function initializeSocketServer(httpServer) {
     serveClient: false,
   });
 
+  io.engine.use(cookieParser());
+
   io.use(async (socket, next) => {
     try {
-      const token = socket.handshake.auth?.token;
+      const origin = socket.handshake.headers.origin;
 
-      if (
-        typeof token !== "string" ||
-        !token ||
-        token.length > 4096
-      ) {
+      if (!securityConfig.allowedOrigins.includes(origin)) {
         return next(authenticationError());
       }
 
-      const payload = verifyToken(token);
+      const accessToken = readAccessCookie(
+        socket.request,
+      );
 
-      if (
-        !payload ||
-        typeof payload === "string" ||
-        typeof payload.sub !== "string" ||
-        !Number.isFinite(payload.exp) ||
-        payload.exp * 1000 <= Date.now()
-      ) {
+      if (!accessToken) {
         return next(authenticationError());
       }
 
-      const user = await prisma.user.findUnique({
-        where: {
-          id: payload.sub,
-        },
-        select: {
-          id: true,
-          role: true,
-          isActive: true,
-          sessionVersion: true,
-        },
-      });
+      const authentication =
+        await authenticateSessionToken(accessToken);
 
-      if (
-        !user ||
-        !user.isActive ||
-        !allowedRoles.has(user.role) ||
-        !hasValidSessionVersion(
-          payload,
-          user.sessionVersion,
-        )
-      ) {
+      const { user } = authentication;
+
+      if (!allowedRoles.has(user.role)) {
         return next(authenticationError());
       }
 
       socket.data.userId = user.id;
       socket.data.role = user.role;
-      socket.data.sessionVersion = user.sessionVersion;
-      socket.data.expiresAt = payload.exp * 1000;
+      socket.data.sessionId = authentication.sessionId;
+      socket.data.sessionVersion =
+        authentication.sessionVersion;
 
-      next();
+      socket.data.expiresAt =
+        authentication.accessExpiresAt.getTime();
+
+      return next();
     } catch {
-      next(authenticationError());
+      return next(authenticationError());
     }
   });
 
@@ -167,18 +154,18 @@ export function initializeSocketServer(httpServer) {
 
     try {
       await socket.join(userRoom(userId));
+      await socket.join(`session:${socket.data.sessionId}`);
 
       if (!socket.connected) return;
 
       // Recheck after joining to cover concurrent password resets.
-      const currentUser = await prisma.user.findUnique({
-        where: { id: userId },
-        select: {
-          isActive: true,
-          role: true,
-          sessionVersion: true,
-        },
-      });
+      const currentSession =
+        await getActiveAuthSession(
+          socket.data.sessionId,
+          userId,
+        );
+
+      const currentUser = currentSession?.user;
 
       if (!socket.connected) return;
 
@@ -205,6 +192,7 @@ export function initializeSocketServer(httpServer) {
       socket.emit("realtime:ready", {
         userId,
         role,
+        sessionId: socket.data.sessionId,
         connectedAt: new Date().toISOString(),
       });
     } catch {
@@ -256,6 +244,19 @@ export function revokeUserSessions(userId) {
   if (!io || !userId) return;
 
   const room = userRoom(userId);
+
+  io.to(room).emit("auth:expired", {
+    code: "SESSION_REVOKED",
+  });
+
+  io.in(room).disconnectSockets(true);
+}
+
+
+export function revokeSocketSession(sessionId) {
+  if (!io || !sessionId) return;
+
+  const room = `session:${sessionId}`;
 
   io.to(room).emit("auth:expired", {
     code: "SESSION_REVOKED",

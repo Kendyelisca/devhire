@@ -1,5 +1,7 @@
+import { protectAgainstCsrf } from "./middleware/csrf.middleware.js";
 import "dotenv/config";
 import express from "express";
+import cookieParser from "cookie-parser";
 import { createServer } from "node:http";
 
 import { securityConfig } from "./config/security.js";
@@ -25,6 +27,10 @@ import messagingRoutes from "./routes/messaging.routes.js";
 
 import { initializeSocketServer } from "./realtime/socket.js";
 
+import { validateMfaEncryptionKey } from "./utils/mfaCrypto.js";
+
+validateMfaEncryptionKey();
+
 const app = express();
 const PORT = securityConfig.port;
 
@@ -34,6 +40,8 @@ app.set("trust proxy", securityConfig.trustProxy);
 app.use(securityHeaders);
 app.use(validateRequestOrigin);
 app.use(apiCors);
+app.use(cookieParser());
+app.use("/api", protectAgainstCsrf);
 
 app.get("/", (req, res) => {
   res.json({

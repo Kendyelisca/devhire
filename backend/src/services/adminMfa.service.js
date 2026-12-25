@@ -1,16 +1,11 @@
 import {
-  generateSecret,
-  generateURI,
   verify,
 } from "otplib";
-
-import QRCode from "qrcode";
 
 import { prisma } from "../config/prisma.js";
 
 import {
   validateMfaEncryptionKey,
-  encryptMfaSecret,
   decryptMfaSecret,
   generateChallengeToken,
   hashChallengeToken,
@@ -120,29 +115,11 @@ export async function createAdminMfaChallenge(user) {
       ? "ENROLLMENT"
       : "LOGIN";
 
-    let secret = null;
-
-    if (enrollmentRequired) {
-      secret = generateSecret();
-
-      const encryptedSecret = encryptMfaSecret(
-        secret,
-        admin.id,
+    if (!existingMfa) {
+      throw authError(
+        "Administrator MFA setup requires authorized provisioning.",
+        403,
       );
-
-      await tx.adminMfa.upsert({
-        where: {
-          userId: admin.id,
-        },
-        create: {
-          userId: admin.id,
-          encryptedSecret,
-        },
-        update: {
-          encryptedSecret,
-          lastUsedStep: null,
-        },
-      });
     }
 
     // Only the latest challenge remains usable.
@@ -187,8 +164,6 @@ export async function createAdminMfaChallenge(user) {
 
     return {
       enrollmentRequired,
-      secret,
-      email: admin.email,
       expiresAt,
     };
   });
@@ -199,23 +174,6 @@ export async function createAdminMfaChallenge(user) {
     challengeToken,
     expiresAt: result.expiresAt.toISOString(),
   };
-
-  if (result.enrollmentRequired) {
-    const uri = generateURI({
-      issuer: "DevHire",
-      label: result.email,
-      secret: result.secret,
-    });
-
-    response.enrollment = {
-      secret: result.secret,
-      qrCode: await QRCode.toDataURL(uri, {
-        width: 240,
-        margin: 2,
-        errorCorrectionLevel: "M",
-      }),
-    };
-  }
 
   return response;
 }
