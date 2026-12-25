@@ -234,10 +234,68 @@ export function AuthProvider({ children }) {
   async function login(email, password) {
     const data = await apiRequest("/auth/login", {
       method: "POST",
+      cache: "no-store",
       body: JSON.stringify({ email, password }),
     });
 
+    if (data.mfaRequired === true) {
+      if (
+        !data.challengeToken ||
+        !data.expiresAt ||
+        data.accessToken
+      ) {
+        throw new Error("Invalid verification challenge.");
+      }
+
+      return data;
+    }
+
     return saveSession(data);
+  }
+
+  async function verifyAdminMfa({
+    challengeToken,
+    code,
+    method = "totp",
+  }) {
+    const data = await apiRequest("/auth/mfa/verify", {
+      method: "POST",
+      cache: "no-store",
+      body: JSON.stringify({
+        challengeToken,
+        code,
+        method,
+      }),
+    });
+
+    if (
+      data.mfaVerified !== true ||
+      data.user?.role !== "ADMIN" ||
+      data.user?.mfaEnabled !== true ||
+      typeof data.accessToken !== "string" ||
+      !data.accessToken
+    ) {
+      throw new Error("Invalid administrator authentication response.");
+    }
+
+    return data;
+  }
+
+  function completeAdminMfa(data) {
+    if (
+      data.mfaVerified !== true ||
+      data.user?.role !== "ADMIN" ||
+      data.user?.mfaEnabled !== true ||
+      typeof data.accessToken !== "string" ||
+      !data.accessToken
+    ) {
+      throw new Error("Administrator verification required.");
+    }
+
+    return saveSession({
+      user: data.user,
+      accessToken: data.accessToken,
+    });
   }
 
   function synchronizeEmployerProfile(profile) {
@@ -338,6 +396,8 @@ export function AuthProvider({ children }) {
         user,
         register,
         login,
+        verifyAdminMfa,
+        completeAdminMfa,
         logout,
         updatePassword,
         synchronizeEmployerProfile,

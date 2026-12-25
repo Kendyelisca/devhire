@@ -35,6 +35,11 @@ export const authenticate = async (req, res, next) => {
         emailVerifiedAt: true,
         createdAt: true,
         sessionVersion: true,
+        adminMfa: {
+          select: {
+            enabledAt: true,
+          },
+        },
       },
     });
 
@@ -55,7 +60,30 @@ export const authenticate = async (req, res, next) => {
       });
     }
 
-    const { sessionVersion, ...publicUser } = user;
+    if (
+      user.role === "ADMIN" &&
+      (
+        payload.role !== "ADMIN" ||
+        payload.mfa !== true ||
+        !user.adminMfa?.enabledAt
+      )
+    ) {
+      return res.status(401).json({
+        message: "Administrator MFA verification required. Please sign in again.",
+      });
+    }
+
+    const {
+      sessionVersion,
+      adminMfa,
+      ...publicUser
+    } = user;
+
+    if (user.role === "ADMIN") {
+      publicUser.mfaEnabled = Boolean(
+        adminMfa?.enabledAt,
+      );
+    }
 
     req.user = publicUser;
 

@@ -8,6 +8,7 @@ export const SESSION_EXPIRED_EVENT =
 
 const PUBLIC_AUTH_ENDPOINTS = new Set([
   "/auth/login",
+  "/auth/mfa/verify",
   "/auth/register",
   "/auth/register/employer",
   "/auth/verify-email",

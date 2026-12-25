@@ -10,7 +10,10 @@ const getSecret = () => {
   return secret;
 };
 
-export const generateToken = (user) => {
+export const generateToken = (
+  user,
+  { mfaVerified = false } = {},
+) => {
   if (
     !Number.isSafeInteger(user.sessionVersion) ||
     user.sessionVersion < 0
@@ -18,10 +21,22 @@ export const generateToken = (user) => {
     throw new Error("Invalid account session version.");
   }
 
+  if (
+    user.role === "ADMIN" &&
+    mfaVerified !== true
+  ) {
+    throw new Error(
+      "Administrator tokens require MFA verification.",
+    );
+  }
+
   return jwt.sign(
     {
       role: user.role,
       sv: user.sessionVersion,
+      ...(user.role === "ADMIN"
+        ? { mfa: true }
+        : {}),
     },
     getSecret(),
     {
@@ -51,7 +66,6 @@ export function hasValidSessionVersion(
     return false;
   }
 
-  // Legacy tokens remain valid only for version-zero accounts.
   const tokenVersion =
     payload.sv === undefined ? 0 : payload.sv;
 

@@ -1,3 +1,4 @@
+import { createAdminMfaChallenge } from "../services/adminMfa.service.js";
 import {
   issueEmailVerification,
 } from "../services/emailVerification.service.js";
@@ -134,6 +135,17 @@ export const login = async (req, res, next) => {
 
   try {
     const user = await loginUser(data);
+
+    if (user.role === "ADMIN") {
+      const challenge = await createAdminMfaChallenge(
+        user,
+      );
+
+      res.set("Cache-Control", "private, no-store");
+
+      return res.json(challenge);
+    }
+
     return sendAuthResponse(res, user);
   } catch (error) {
     if (error.status === 401) {

@@ -1,3 +1,5 @@
+import { rateLimit } from "express-rate-limit";
+import { verifyAdminMfa } from "../controllers/adminMfa.controller.js";
 import { loginLimiter, registrationLimiter } from "../middleware/security.middleware.js";
 import {
   resetPassword,
@@ -32,6 +34,22 @@ import {
 import { authenticate } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
+
+const mfaVerificationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    message: "Too many verification requests. Try again later.",
+  },
+});
+
+router.post(
+  "/mfa/verify",
+  mfaVerificationLimiter,
+  verifyAdminMfa,
+);
 
 router.post("/register", registrationLimiter, registerDeveloper);
 router.post("/register/employer", registrationLimiter, registerEmployer);

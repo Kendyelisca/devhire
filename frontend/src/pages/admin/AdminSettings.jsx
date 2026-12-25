@@ -175,13 +175,27 @@ export default function AdminSettings({ admin }) {
             <div>
               <h3>Multi-factor authentication</h3>
               <p>
-                Additional administrator authentication
-                protection is not yet configured.
+                {admin?.mfaEnabled === true
+                  ? "Your account is protected by mandatory two-step verification using an authenticator app or emergency recovery code."
+                  : "Multi-factor authentication status could not be confirmed."}
               </p>
             </div>
 
-            <span className="dh-settings-pending">
-              Not implemented
+            <span
+              className="dh-settings-pending"
+              style={
+                admin?.mfaEnabled === true
+                  ? {
+                      color: "#86efac",
+                      background: "rgba(34, 197, 94, 0.1)",
+                      borderColor: "rgba(34, 197, 94, 0.2)",
+                    }
+                  : undefined
+              }
+            >
+              {admin?.mfaEnabled === true
+                ? "Enabled"
+                : "Unconfirmed"}
             </span>
           </article>
 
