@@ -1,4 +1,7 @@
-import { verifyToken } from "../utils/jwt.js";
+import {
+  verifyToken,
+  hasValidSessionVersion,
+} from "../utils/jwt.js";
 import { prisma } from "../config/prisma.js";
 
 export const authenticate = async (req, res, next) => {
@@ -29,6 +32,8 @@ export const authenticate = async (req, res, next) => {
         email: true,
         role: true,
         isActive: true,
+        emailVerifiedAt: true,
+        sessionVersion: true,
       },
     });
 
@@ -38,7 +43,20 @@ export const authenticate = async (req, res, next) => {
       });
     }
 
-    req.user = user;
+    if (
+      !hasValidSessionVersion(
+        payload,
+        user.sessionVersion,
+      )
+    ) {
+      return res.status(401).json({
+        message: "Your session has expired. Please sign in again.",
+      });
+    }
+
+    const { sessionVersion, ...publicUser } = user;
+
+    req.user = publicUser;
 
     next();
   } catch (error) {

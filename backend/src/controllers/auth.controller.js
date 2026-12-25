@@ -1,3 +1,6 @@
+import {
+  issueEmailVerification,
+} from "../services/emailVerification.service.js";
 import { z } from "zod";
 import {
   registerDeveloper as createDeveloper,
@@ -61,13 +64,25 @@ const validate = (schema, body, res) => {
 const sendAuthResponse = (res, user, status = 200) => {
   const accessToken = generateToken(user);
 
+  const { sessionVersion, ...publicUser } = user;
+
+  res.set("Cache-Control", "private, no-store");
+
   return res.status(status).json({
-    user,
+    user: publicUser,
     accessToken,
     tokenType: "Bearer",
     expiresIn: 3600,
   });
 };
+
+function scheduleEmailVerification(userId) {
+  void issueEmailVerification(userId).catch(() => {
+    console.error(
+      "Unable to initiate registration email verification.",
+    );
+  });
+}
 
 export const registerDeveloper = async (req, res, next) => {
   const data = validate(developerSchema, req.body, res);
@@ -75,7 +90,11 @@ export const registerDeveloper = async (req, res, next) => {
 
   try {
     const user = await createDeveloper(data);
-    return sendAuthResponse(res, user, 201);
+    const response = sendAuthResponse(res, user, 201);
+
+    scheduleEmailVerification(user.id);
+
+    return response;
   } catch (error) {
     if (error.code === "P2002") {
       return res.status(409).json({
@@ -93,7 +112,11 @@ export const registerEmployer = async (req, res, next) => {
 
   try {
     const user = await createEmployer(data);
-    return sendAuthResponse(res, user, 201);
+    const response = sendAuthResponse(res, user, 201);
+
+    scheduleEmailVerification(user.id);
+
+    return response;
   } catch (error) {
     if (error.code === "P2002") {
       return res.status(409).json({

@@ -1,3 +1,4 @@
+import EmailVerification from "../components/EmailVerification";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 
@@ -147,6 +148,8 @@ function SettingsContent({ user, sessionToken }) {
             Manage your account and privacy preferences.
           </p>
         </header>
+
+        <EmailVerification variant="settings" />
 
         <section className="dh-settings-card">
           <header className="dh-settings-card-header">

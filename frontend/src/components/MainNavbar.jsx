@@ -1,11 +1,13 @@
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import NotificationBell from "./NotificationBell";
 import MessageButton from "./MessageButton";
+import EmailVerification from "./EmailVerification";
 
 export default function MainNavbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const isCandidate = user?.role === "candidate";
   const isEmployer = user?.role === "employer";
@@ -16,6 +18,7 @@ export default function MainNavbar() {
   }
 
   return (
+    <>
     <header className="navbar">
       <Link
         className="brand"
@@ -137,5 +140,11 @@ export default function MainNavbar() {
         )}
       </div>
     </header>
+
+    {(isCandidate || isEmployer) &&
+      location.pathname.replace(/\/+$/, "") !== "/settings" && (
+        <EmailVerification variant="banner" />
+      )}
+    </>
   );
 }

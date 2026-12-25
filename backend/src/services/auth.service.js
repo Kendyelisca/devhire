@@ -9,6 +9,8 @@ const safeUserSelect = {
   email: true,
   role: true,
   isActive: true,
+  emailVerifiedAt: true,
+  sessionVersion: true,
   createdAt: true,
   developerProfile: {
     select: { id: true },

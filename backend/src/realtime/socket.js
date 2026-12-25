@@ -8,7 +8,10 @@ import {
 } from "./presence.handlers.js";
 
 import { prisma } from "../config/prisma.js";
-import { verifyToken } from "../utils/jwt.js";
+import {
+  verifyToken,
+  hasValidSessionVersion,
+} from "../utils/jwt.js";
 
 let io = null;
 
@@ -123,19 +126,25 @@ export function initializeSocketServer(httpServer) {
           id: true,
           role: true,
           isActive: true,
+          sessionVersion: true,
         },
       });
 
       if (
         !user ||
         !user.isActive ||
-        !allowedRoles.has(user.role)
+        !allowedRoles.has(user.role) ||
+        !hasValidSessionVersion(
+          payload,
+          user.sessionVersion,
+        )
       ) {
         return next(authenticationError());
       }
 
       socket.data.userId = user.id;
       socket.data.role = user.role;
+      socket.data.sessionVersion = user.sessionVersion;
       socket.data.expiresAt = payload.exp * 1000;
 
       next();
@@ -178,6 +187,34 @@ export function initializeSocketServer(httpServer) {
       await socket.join(userRoom(userId));
 
       if (!socket.connected) return;
+
+      // Recheck after joining to cover concurrent password resets.
+      const currentUser = await prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          isActive: true,
+          role: true,
+          sessionVersion: true,
+        },
+      });
+
+      if (!socket.connected) return;
+
+      if (
+        !currentUser ||
+        !currentUser.isActive ||
+        currentUser.role !== role ||
+        currentUser.sessionVersion !==
+          socket.data.sessionVersion ||
+        expiresAt <= Date.now()
+      ) {
+        socket.emit("auth:expired", {
+          code: "SESSION_REVOKED",
+        });
+
+        socket.disconnect(true);
+        return;
+      }
 
       registerPresenceHandlers(socket);
       registerPresenceConnection(socket);
@@ -231,4 +268,16 @@ export function disconnectUser(userId) {
   if (!io || !userId) return;
 
   io.in(userRoom(userId)).disconnectSockets(true);
+}
+
+export function revokeUserSessions(userId) {
+  if (!io || !userId) return;
+
+  const room = userRoom(userId);
+
+  io.to(room).emit("auth:expired", {
+    code: "SESSION_REVOKED",
+  });
+
+  io.in(room).disconnectSockets(true);
 }

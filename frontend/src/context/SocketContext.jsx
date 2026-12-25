@@ -10,7 +10,10 @@ import {
 
 import { io } from "socket.io-client";
 import { useAuth } from "./AuthContext";
-import { TOKEN_KEY } from "../utils/api";
+import {
+  TOKEN_KEY,
+  notifySessionExpired,
+} from "../utils/api";
 
 const SocketContext = createContext(null);
 
@@ -144,6 +147,10 @@ function SocketSession({
           "Your session has expired. Please sign in again.",
         );
 
+        if (error.data?.code === "UNAUTHORIZED") {
+          notifySessionExpired(sessionToken);
+        }
+
         return;
       }
 
@@ -167,6 +174,8 @@ function SocketSession({
       setConnectionError(
         "Your session has expired. Please sign in again.",
       );
+
+      notifySessionExpired(sessionToken);
     }
 
     function handleReconnectAttempt() {

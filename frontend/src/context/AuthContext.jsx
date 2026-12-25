@@ -1,6 +1,10 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
-import { apiRequest, TOKEN_KEY } from "../utils/api";
+import {
+  apiRequest,
+  TOKEN_KEY,
+  SESSION_EXPIRED_EVENT,
+} from "../utils/api";
 
 const AuthContext = createContext(null);
 
@@ -30,31 +34,160 @@ export function AuthProvider({ children }) {
   });
 
   useEffect(() => {
-    const token = localStorage.getItem(TOKEN_KEY);
+    let disposed = false;
 
-    // Remove the old demo authentication data.
-    // It stored passwords in localStorage.
     localStorage.removeItem("devhire-users");
 
-    if (!token) {
+    function clearSession(expectedToken) {
+      if (
+        !expectedToken ||
+        localStorage.getItem(TOKEN_KEY) !== expectedToken
+      ) return;
+
+      localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(SESSION_KEY);
+
       setUser(null);
-      return;
     }
 
-    apiRequest("/auth/me")
-      .then((data) => {
-        const normalizedUser = normalizeUser(data.user);
+    function handleSessionExpired(event) {
+      clearSession(event.detail?.token);
+    }
 
-        localStorage.setItem(SESSION_KEY, JSON.stringify(normalizedUser));
+    function synchronizeStoredSession(event) {
+      if (
+        event.key !== null &&
+        event.key !== TOKEN_KEY &&
+        event.key !== SESSION_KEY
+      ) return;
 
-        setUser(normalizedUser);
-      })
-      .catch(() => {
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(SESSION_KEY);
+      const token = localStorage.getItem(TOKEN_KEY);
+
+      if (!token) {
         setUser(null);
-      });
+        return;
+      }
+
+      try {
+        const storedUser = JSON.parse(
+          localStorage.getItem(SESSION_KEY),
+        );
+
+        setUser(
+          storedUser?.id
+            ? normalizeUser(storedUser)
+            : null,
+        );
+      } catch {
+        setUser(null);
+      }
+    }
+
+    async function synchronizeAccount() {
+      const token = localStorage.getItem(TOKEN_KEY);
+
+      if (!token || disposed) return;
+
+      try {
+        const data = await apiRequest("/auth/me", {
+          cache: "no-store",
+        });
+
+        if (
+          disposed ||
+          localStorage.getItem(TOKEN_KEY) !== token ||
+          !data.user?.id
+        ) return;
+
+        let storedUser = null;
+
+        try {
+          storedUser = JSON.parse(
+            localStorage.getItem(SESSION_KEY),
+          );
+        } catch {
+          // Ignore invalid cached account data.
+        }
+
+        const updatedUser = normalizeUser({
+          ...(storedUser?.id === data.user.id
+            ? storedUser
+            : {}),
+          ...data.user,
+        });
+
+        const serialized = JSON.stringify(updatedUser);
+
+        if (
+          localStorage.getItem(SESSION_KEY) !== serialized
+        ) {
+          localStorage.setItem(SESSION_KEY, serialized);
+        }
+
+        setUser(updatedUser);
+      } catch (error) {
+        if (!disposed && error.status === 401) {
+          clearSession(token);
+        }
+      }
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        void synchronizeAccount();
+      }
+    }
+
+    window.addEventListener(
+      SESSION_EXPIRED_EVENT,
+      handleSessionExpired,
+    );
+
+    window.addEventListener(
+      "storage",
+      synchronizeStoredSession,
+    );
+
+    window.addEventListener(
+      "online",
+      synchronizeAccount,
+    );
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibilityChange,
+    );
+
+    if (localStorage.getItem(TOKEN_KEY)) {
+      void synchronizeAccount();
+    } else {
+      localStorage.removeItem(SESSION_KEY);
+      setUser(null);
+    }
+
+    return () => {
+      disposed = true;
+
+      window.removeEventListener(
+        SESSION_EXPIRED_EVENT,
+        handleSessionExpired,
+      );
+
+      window.removeEventListener(
+        "storage",
+        synchronizeStoredSession,
+      );
+
+      window.removeEventListener(
+        "online",
+        synchronizeAccount,
+      );
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange,
+      );
+    };
   }, []);
 
   function saveSession(data) {
@@ -121,6 +254,65 @@ export function AuthProvider({ children }) {
     setUser(updatedUser);
   }
 
+  async function refreshCurrentUser() {
+    const sessionToken = localStorage.getItem(TOKEN_KEY);
+
+    if (!sessionToken) return null;
+
+    try {
+      const data = await apiRequest("/auth/me", {
+        cache: "no-store",
+      });
+
+      if (
+        localStorage.getItem(TOKEN_KEY) !== sessionToken
+      ) {
+        return null;
+      }
+
+      if (!data.user?.id) {
+        throw new Error("Invalid account response.");
+      }
+
+      const normalizedUser = normalizeUser(data.user);
+
+      let storedUser = null;
+
+      try {
+        storedUser = JSON.parse(
+          localStorage.getItem(SESSION_KEY),
+        );
+      } catch {
+        // Ignore invalid cached account data.
+      }
+
+      const updatedUser = normalizeUser({
+        ...(storedUser?.id === normalizedUser.id
+          ? storedUser
+          : {}),
+        ...data.user,
+      });
+
+      localStorage.setItem(
+        SESSION_KEY,
+        JSON.stringify(updatedUser),
+      );
+
+      setUser(updatedUser);
+
+      return updatedUser;
+    } catch (error) {
+      if (
+        error.status === 401 &&
+        localStorage.getItem(TOKEN_KEY) === sessionToken
+      ) {
+        logout();
+      }
+
+      throw error;
+    }
+  }
+
   function logout() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(SESSION_KEY);
@@ -140,6 +332,7 @@ export function AuthProvider({ children }) {
         logout,
         updatePassword,
         synchronizeEmployerProfile,
+        refreshCurrentUser,
       }}
     >
       {children}
