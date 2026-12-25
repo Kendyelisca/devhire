@@ -265,6 +265,35 @@ function SocketSession({
     [connectionStatus, isCurrentSession],
   );
 
+  const request = useCallback(
+    async (event, payload, timeout = 5000) => {
+      const client = socketRef.current;
+
+      if (
+        !client?.connected ||
+        connectionStatus !== "connected" ||
+        !isCurrentSession()
+      ) {
+        throw new Error("Live connection unavailable.");
+      }
+
+      const response = await client
+        .timeout(timeout)
+        .emitWithAck(event, payload);
+
+      if (
+        socketRef.current !== client ||
+        !client.connected ||
+        !isCurrentSession()
+      ) {
+        throw new Error("Socket session changed.");
+      }
+
+      return response;
+    },
+    [connectionStatus, isCurrentSession],
+  );
+
   const reconnect = useCallback(() => {
     const client = socketRef.current;
 
@@ -296,6 +325,7 @@ function SocketSession({
 
       subscribe,
       emit,
+      request,
       reconnect,
     }),
     [
@@ -304,6 +334,7 @@ function SocketSession({
       connectionVersion,
       subscribe,
       emit,
+      request,
       reconnect,
     ],
   );

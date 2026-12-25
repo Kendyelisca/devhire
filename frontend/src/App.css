@@ -65,8 +65,12 @@ button {
     radial-gradient(ellipse at 78% 8%, #27205038, transparent 35%), var(--bg);
 }
 
-.navbar {
+.navbar,
+.dh-settings-page {
   width: min(1160px, calc(100% - 64px));
+}
+
+.navbar {
   min-height: 86px;
   margin: auto;
   display: flex;
@@ -776,8 +780,12 @@ p {
 }
 
 @media (max-width: 900px) {
-  .navbar {
+  .navbar,
+  .dh-settings-page {
     width: calc(100% - 40px);
+  }
+
+  .navbar {
     gap: 18px;
   }
 
@@ -2808,3 +2816,47 @@ input::-webkit-search-cancel-button {
 }
 
 /* END DEVHIRE MANAGE JOBS V2 */
+
+/* Account settings navigation */
+
+.dh-navbar-settings {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border: 1px solid #ffffff15;
+  border-radius: 10px;
+  background: #ffffff05;
+  color: #a1a8bc;
+  text-decoration: none;
+  transition: background 180ms ease,
+              border-color 180ms ease,
+              color 180ms ease;
+}
+
+.dh-navbar-settings:hover,
+.dh-navbar-settings.is-active {
+  background: #7775ff15;
+  border-color: #7775ff60;
+  color: #a5a3ff;
+}
+
+.dh-navbar-settings:focus-visible {
+  outline: 2px solid #a5a3ff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .dh-navbar-settings {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-navbar-settings {
+    transition: none;
+  }
+}

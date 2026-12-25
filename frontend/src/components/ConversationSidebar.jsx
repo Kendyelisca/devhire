@@ -1,3 +1,7 @@
+import {
+  PresenceDot,
+  PresenceLabel,
+} from "./PresenceIndicator";
 import { useMemo, useState } from "react";
 import { useMessaging } from "../context/MessagingContext";
 import "./ConversationSidebar.css";
@@ -297,6 +301,9 @@ export default function ConversationSidebar({
                 aria-hidden="true"
               >
                 {getConversationInitials(name)}
+                <PresenceDot
+                  userId={conversation.participant?.id}
+                />
               </div>
 
               <div className="dh-conversation-info">
@@ -318,6 +325,11 @@ export default function ConversationSidebar({
                   {conversation.job?.title ||
                     "Job application"}
                 </span>
+
+                <PresenceLabel
+                  userId={conversation.participant?.id}
+                  compact
+                />
 
                 <div className="dh-conversation-preview">
                   <span>{preview}</span>

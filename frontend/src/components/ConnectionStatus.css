@@ -1,0 +1,64 @@
+.dh-connection-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  margin-top: 3px;
+  color: #9299ad;
+}
+
+.dh-connection-status-indicator {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.dh-connection-status.is-connected {
+  color: #4ade80;
+}
+
+.dh-connection-status.is-connecting,
+.dh-connection-status.is-synchronizing {
+  color: #a5b4fc;
+}
+
+.dh-connection-status.is-reconnecting,
+.dh-connection-status.is-unavailable {
+  color: #fbbf24;
+}
+
+.dh-connection-status.is-offline,
+.dh-connection-status.is-expired {
+  color: #f87171;
+}
+
+.dh-connection-status-indicator.is-animated {
+  width: 9px;
+  height: 9px;
+  background: transparent;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  animation: dh-connection-spin 0.85s linear infinite;
+}
+
+@keyframes dh-connection-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 760px) {
+  .dh-connection-status {
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-connection-status-indicator.is-animated {
+    animation: none;
+  }
+}

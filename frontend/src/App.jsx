@@ -1,3 +1,5 @@
+import SettingsPage from "./pages/SettingsPage";
+import { PresenceProvider } from "./context/PresenceContext";
 import SavedJobsPage from "./pages/SavedJobsPage";
 import { SavedJobsProvider } from "./context/SavedJobsContext";
 import { NotificationProvider } from "./context/NotificationContext";
@@ -403,6 +405,7 @@ function App() {
         <SocketProvider>
         <NotificationProvider>
         <MessagingProvider>
+          <PresenceProvider>
           <SavedJobsProvider>
         <Routes>
           {/* Public pages */}
@@ -414,6 +417,7 @@ function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/messages" element={<MessagesPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route
             path="/register"
             element={<Navigate to="/register/candidate" replace />}
@@ -445,6 +449,7 @@ function App() {
           <Route path="*" element={<HomePage />} />
         </Routes>
         </SavedJobsProvider>
+          </PresenceProvider>
         </MessagingProvider>
       </NotificationProvider>
       </SocketProvider>

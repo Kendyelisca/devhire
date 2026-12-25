@@ -1,3 +1,8 @@
+import ConnectionStatus from "./ConnectionStatus";
+import {
+  PresenceDot,
+  PresenceLabel,
+} from "./PresenceIndicator";
 import { useTypingIndicator } from "../hooks/useTypingIndicator";
 import {
   useLayoutEffect,
@@ -348,6 +353,9 @@ function ConversationThread({
 
         <div className="dh-chat-avatar">
           {getConversationInitials(participantName)}
+          <PresenceDot
+            userId={conversation.participant?.id}
+          />
         </div>
 
         <div className="dh-chat-participant">
@@ -359,21 +367,11 @@ function ConversationThread({
             {conversation.job?.title || "Job application"}
           </p>
 
-          <span
-            className={`dh-chat-connection ${connected ? "is-connected" : ""}`}
-            title="Your real-time connection status"
-          >
-            <span className="dh-chat-connection-dot" />
+          <PresenceLabel
+            userId={conversation.participant?.id}
+          />
 
-            {connected
-              ? "Live connection"
-              : connectionStatus === "unauthorized"
-                ? "Session expired"
-                : connectionStatus === "connecting" ||
-                    connectionStatus === "reconnecting"
-                  ? "Connecting..."
-                  : "Live connection unavailable"}
-          </span>
+          <ConnectionStatus />
         </div>
 
         <button

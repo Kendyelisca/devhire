@@ -580,6 +580,12 @@ function MessagingSession({ children, sessionToken }) {
   }, [messages]);
 
   // Synchronize the active conversation without clearing its UI.
+  const [synchronizationState, setSynchronizationState] =
+    useState({
+      conversationId: null,
+      status: "idle",
+    });
+
   const synchronizeActiveConversation = useCallback(async () => {
     const id = activeIdRef.current;
 
@@ -589,6 +595,13 @@ function MessagingSession({ children, sessionToken }) {
 
     const controller = new AbortController();
     realtimeRequestRef.current = controller;
+
+    setSynchronizationState({
+      conversationId: id,
+      status: "synchronizing",
+    });
+
+    let recoveryStatus = "idle";
 
     try {
       const MAX_RECOVERY_PAGES = 5;
@@ -665,14 +678,44 @@ function MessagingSession({ children, sessionToken }) {
         ),
       );
 
-      if (document.visibilityState === "visible") {
+      const recoveryIncomplete =
+        knownIds.size > 0 &&
+        currentPage.pagination?.hasNextPage &&
+        !recoveredMessages.some(
+          (message) => knownIds.has(message.id),
+        );
+
+      recoveryStatus = recoveryIncomplete
+        ? "failed"
+        : "completed";
+
+      if (
+        !recoveryIncomplete &&
+        document.visibilityState === "visible"
+      ) {
         await readConversation(id);
       }
     } catch {
+      if (!controller.signal.aborted) {
+        recoveryStatus = "failed";
+      }
+
       // Keep existing messages during temporary failures.
     } finally {
       if (realtimeRequestRef.current === controller) {
         realtimeRequestRef.current = null;
+
+        if (
+          isCurrentSession() &&
+          activeIdRef.current === id
+        ) {
+          setSynchronizationState({
+            conversationId: id,
+            status: controller.signal.aborted
+              ? "idle"
+              : recoveryStatus,
+          });
+        }
       }
     }
   }, [isCurrentSession, readConversation]);
@@ -973,6 +1016,16 @@ function MessagingSession({ children, sessionToken }) {
       value={{
         connected,
         connectionStatus,
+        synchronizing:
+          Boolean(activeConversation?.id) &&
+          synchronizationState.conversationId ===
+            activeConversation?.id &&
+          synchronizationState.status === "synchronizing",
+        synchronizationFailed:
+          Boolean(activeConversation?.id) &&
+          synchronizationState.conversationId ===
+            activeConversation?.id &&
+          synchronizationState.status === "failed",
         conversations,
         activeConversation,
         messages,

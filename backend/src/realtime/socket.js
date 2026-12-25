@@ -1,5 +1,11 @@
 import { Server } from "socket.io";
 import { registerTypingHandlers } from "./typing.js";
+import { registerPresenceConnection } from "./presence.js";
+
+import {
+  initializePresenceEvents,
+  registerPresenceHandlers,
+} from "./presence.handlers.js";
 
 import { prisma } from "../config/prisma.js";
 import { verifyToken } from "../utils/jwt.js";
@@ -138,6 +144,8 @@ export function initializeSocketServer(httpServer) {
     }
   });
 
+  initializePresenceEvents(emitToUser);
+
   io.on("connection", async (socket) => {
     const {
       userId,
@@ -171,6 +179,8 @@ export function initializeSocketServer(httpServer) {
 
       if (!socket.connected) return;
 
+      registerPresenceHandlers(socket);
+      registerPresenceConnection(socket);
       registerTypingHandlers(socket, emitToUser);
 
       socket.emit("realtime:ready", {

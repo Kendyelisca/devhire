@@ -53,6 +53,9 @@ enum ApplicationStatus {
 }
 
 model User {
+  lastSeenAt       DateTime?
+  showOnlineStatus Boolean   @default(false)
+
   id              String    @id @default(uuid()) @db.Uuid
   name            String
   email           String    @unique

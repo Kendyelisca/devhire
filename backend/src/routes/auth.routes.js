@@ -1,3 +1,7 @@
+import {
+  getPresencePreference,
+  updatePresencePreference,
+} from "../controllers/presence.controller.js";
 import express from "express";
 
 import {
@@ -16,5 +20,17 @@ router.post("/register/employer", registerEmployer);
 router.post("/login", login);
 
 router.get("/me", authenticate, getCurrentUser);
+
+router.get(
+  "/presence",
+  authenticate,
+  getPresencePreference,
+);
+
+router.patch(
+  "/presence",
+  authenticate,
+  updatePresencePreference,
+);
 
 export default router;
