@@ -1,3 +1,4 @@
+import { loginLimiter, registrationLimiter } from "../middleware/security.middleware.js";
 import {
   resetPassword,
 } from "../controllers/passwordReset.controller.js";
@@ -32,9 +33,9 @@ import { authenticate } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
-router.post("/register", registerDeveloper);
-router.post("/register/employer", registerEmployer);
-router.post("/login", login);
+router.post("/register", registrationLimiter, registerDeveloper);
+router.post("/register/employer", registrationLimiter, registerEmployer);
+router.post("/login", loginLimiter, login);
 
 router.post(
   "/verify-email",

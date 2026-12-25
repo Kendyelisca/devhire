@@ -1,3 +1,7 @@
+import {
+  securityConfig,
+  isAllowedOrigin,
+} from "../config/security.js";
 import { Server } from "socket.io";
 import { registerTypingHandlers } from "./typing.js";
 import { registerPresenceConnection } from "./presence.js";
@@ -20,28 +24,6 @@ const allowedRoles = new Set([
   "EMPLOYER",
   "ADMIN",
 ]);
-
-function getAllowedOrigins() {
-  const configured = process.env.CLIENT_ORIGINS
-    ?.split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-
-  if (configured?.length) {
-    return configured;
-  }
-
-  if (process.env.NODE_ENV === "production") {
-    throw new Error(
-      "CLIENT_ORIGINS must be configured in production.",
-    );
-  }
-
-  return [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-  ];
-}
 
 function userRoom(userId) {
   return `user:${userId}`;
@@ -66,7 +48,7 @@ export function initializeSocketServer(httpServer) {
     );
   }
 
-  const allowedOrigins = getAllowedOrigins();
+  const allowedOrigins = securityConfig.allowedOrigins;
 
   io = new Server(httpServer, {
     cors: {
@@ -80,7 +62,7 @@ export function initializeSocketServer(httpServer) {
 
       callback(
         null,
-        !origin || allowedOrigins.includes(origin),
+        isAllowedOrigin(origin),
       );
     },
 
