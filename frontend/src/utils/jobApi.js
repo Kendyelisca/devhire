@@ -235,3 +235,60 @@ export async function deleteJob(jobId) {
     },
   );
 }
+
+export async function searchJobs(filters = {}, options = {}) {
+  const params = new URLSearchParams();
+
+  const allowedFilters = [
+    "q",
+    "location",
+    "workplaceType",
+    "employmentType",
+    "experienceLevel",
+    "currency",
+    "minSalary",
+    "maxSalary",
+    "sort",
+    "page",
+    "limit",
+  ];
+
+  for (const key of allowedFilters) {
+    const value = filters[key];
+
+    if (
+      value !== undefined &&
+      value !== null &&
+      String(value).trim() !== ""
+    ) {
+      params.set(key, String(value).trim());
+    }
+  }
+
+  if (!params.has("page")) {
+    params.set("page", "1");
+  }
+
+  if (!params.has("limit")) {
+    params.set("limit", "12");
+  }
+
+  const data = await apiRequest(
+    `/jobs?${params.toString()}`,
+    {
+      signal: options.signal,
+    }
+  );
+
+  if (
+    !Array.isArray(data.jobs) ||
+    !data.pagination
+  ) {
+    throw new Error("Invalid job search response.");
+  }
+
+  return {
+    jobs: data.jobs.map(normalizeJob),
+    pagination: data.pagination,
+  };
+}

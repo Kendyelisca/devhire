@@ -1,3 +1,8 @@
+import {
+  jobSearchSchema,
+  searchPublishedJobs,
+} from "../services/jobSearch.service.js";
+
 import { z } from "zod";
 import * as jobService from "../services/job.service.js";
 
@@ -189,9 +194,27 @@ export const getMyJobs = async (req, res, next) => {
 
 export const getJobs = async (req, res, next) => {
   try {
-    const jobs = await jobService.getPublishedJobs();
+    if (Object.keys(req.query).length === 0) {
+      const jobs = await jobService.getPublishedJobs();
 
-    return res.json({ jobs });
+      return res.json({ jobs });
+    }
+
+    const parsed = jobSearchSchema.safeParse(req.query);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        message: "Invalid search parameters.",
+        errors: parsed.error.issues.map((issue) => ({
+          field: issue.path.join("."),
+          message: issue.message,
+        })),
+      });
+    }
+
+    const result = await searchPublishedJobs(parsed.data);
+
+    return res.json(result);
   } catch (error) {
     next(error);
   }

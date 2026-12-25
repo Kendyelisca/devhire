@@ -3,13 +3,13 @@ import { SavedJobsProvider } from "./context/SavedJobsContext";
 import EmployerProfilePage from "./pages/employer/EmployerProfilePage";
 import MainNavbar from "./components/MainNavbar";
 import CandidateProfilePage from "./pages/CandidateProfilePage";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./App.css";
 import CreateJobPage from "./pages/employer/CreateJobPage";
 import EditJobPage from "./pages/employer/EditJobPage";
 import JobDetailsPage from "./pages/JobDetailsPage";
 import EmployerApplicationsPage from "./pages/employer/EmployerApplicationsPage";
-import jobs from "./data/jobs";
+import { searchJobs } from "./utils/jobApi";
 import JobsPage from "./pages/JobsPage";
 import ApplyPage from "./pages/ApplyPage";
 import ManageJobsPage from "./pages/employer/ManageJobsPage";
@@ -30,51 +30,75 @@ import RegisterPage from "./pages/auth/RegisterPage";
 
 function HomePage() {
   const [query, setQuery] = useState("");
-  const [message, setMessage] = useState("");
+  const [jobs, setJobs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+
   const navigate = useNavigate();
 
-  // Filter jobs by title, company, location, type, and skills.
-  // Every word in the search must match somewhere in the job details.
-  const filteredJobs = jobs.filter((job) => {
-    const searchTerms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
 
-    const searchableText = [
-      job.role,
-      job.company,
-      job.location,
-      job.type,
-      ...job.tags,
-    ]
-      .join(" ")
-      .toLowerCase();
+    async function loadLatestJobs() {
+      setLoading(true);
+      setError("");
 
-    return searchTerms.every((term) => searchableText.includes(term));
-  });
+      try {
+        const result = await searchJobs(
+          {
+            page: 1,
+            limit: 6,
+            sort: "newest",
+          },
+          {
+            signal: controller.signal,
+          },
+        );
+
+        if (active) {
+          setJobs(result.jobs);
+        }
+      } catch (err) {
+        if (!active || controller.signal.aborted) {
+          return;
+        }
+
+        setJobs([]);
+        setError(
+          err.message || "Unable to load opportunities.",
+        );
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadLatestJobs();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [reloadKey]);
 
   function handleSearch(event) {
     event.preventDefault();
 
-    if (!query.trim()) {
-      setMessage("Enter a role, skill, or company to get started.");
-      return;
+    const params = new URLSearchParams();
+    const keyword = query.trim();
+
+    if (keyword) {
+      params.set("q", keyword);
     }
 
-    setMessage(`Showing results for "${query.trim()}".`);
-
-    document.getElementById("jobs")?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-  }
-
-  function handlePopularSearch(searchTerm) {
-    setQuery(searchTerm);
-    setMessage(`Showing results for "${searchTerm}".`);
-
-    document.getElementById("jobs")?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
+    navigate(
+      params.size
+        ? `/jobs?${params.toString()}`
+        : "/jobs",
+    );
   }
 
   return (
@@ -107,10 +131,10 @@ function HomePage() {
               <input
                 aria-label="Search jobs"
                 value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setMessage("");
-                }}
+                maxLength={150}
+                onChange={(event) =>
+                  setQuery(event.target.value)
+                }
                 placeholder="Job title, skill, or company..."
               />
 
@@ -119,54 +143,26 @@ function HomePage() {
               </button>
             </form>
 
-            {message && (
-              <p className="feedback" role="status">
-                {message}
-              </p>
-            )}
+
 
             <div className="popular-searches">
               <span>Popular:</span>
 
-              <a
-                href="#jobs"
-                onClick={(event) => {
-                  event.preventDefault();
-                  handlePopularSearch("React Developer");
-                }}
-              >
+              <Link to="/jobs?q=React">
                 React
-              </a>
+              </Link>
 
-              <a
-                href="#jobs"
-                onClick={(event) => {
-                  event.preventDefault();
-                  handlePopularSearch("Python Developer");
-                }}
-              >
+              <Link to="/jobs?q=Python">
                 Python
-              </a>
+              </Link>
 
-              <a
-                href="#jobs"
-                onClick={(event) => {
-                  event.preventDefault();
-                  handlePopularSearch("Remote Developer");
-                }}
-              >
+              <Link to="/jobs?workplaceType=REMOTE">
                 Remote
-              </a>
+              </Link>
 
-              <a
-                href="#jobs"
-                onClick={(event) => {
-                  event.preventDefault();
-                  handlePopularSearch("Full Stack Developer");
-                }}
-              >
+              <Link to="/jobs?q=Full+Stack">
                 Full Stack
-              </a>
+              </Link>
             </div>
           </div>
 
@@ -254,34 +250,43 @@ function HomePage() {
               </h2>
 
               <p>
-                A preview of the opportunities DevHire is being built to help
-                you discover.
+                Explore the latest opportunities published
+                by employers on DevHire.
               </p>
             </div>
 
             <Link
               className="view-all"
               to="/jobs"
-              href="#home"
-              onClick={() => {
-                setQuery("");
-                setMessage("");
-              }}
+
             >
               Explore opportunities <span>→</span>
             </Link>
           </div>
 
-          {query.trim() && (
-            <p className="search-summary" aria-live="polite">
-              {filteredJobs.length} {filteredJobs.length === 1 ? "job" : "jobs"}{" "}
-              found
-            </p>
-          )}
+
 
           <div className="job-grid">
-            {filteredJobs.length > 0 ? (
-              filteredJobs.map((job) => (
+            {loading ? (
+              <p className="no-results" role="status">
+                Loading the latest opportunities...
+              </p>
+            ) : error ? (
+              <div className="no-results" role="alert">
+                <p>{error}</p>
+
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() =>
+                    setReloadKey((value) => value + 1)
+                  }
+                >
+                  Try again
+                </button>
+              </div>
+            ) : jobs.length > 0 ? (
+              jobs.map((job) => (
                 <article
                   className="job-card"
                   key={job.id}
@@ -325,14 +330,14 @@ function HomePage() {
               ))
             ) : (
               <p className="no-results">
-                No jobs found. Try another role or skill.
+                No opportunities are currently available. Check back soon.
               </p>
             )}
           </div>
 
           <p className="demo-note">
-            Demo listings only — these are sample opportunities, not verified
-            vacancies.
+            Employer-published listings are not independently
+            verified by DevHire.
           </p>
         </section>
 
