@@ -1,21 +1,23 @@
+import "dotenv/config";
 import nodemailer from "nodemailer";
 
 let transporter;
 
-export function getMailMode() {
-  const production = process.env.NODE_ENV === "production";
+const production = process.env.NODE_ENV === "production";
 
-  const mode =
+export function getMailMode() {
+  const mode = (
     process.env.MAIL_MODE ||
-    (production ? "smtp" : "preview");
+    (production ? "smtp" : "preview")
+  ).trim().toLowerCase();
 
   if (!["preview", "smtp"].includes(mode)) {
     throw new Error("Invalid MAIL_MODE configuration.");
   }
 
-  if (production && mode === "preview") {
+  if (production && mode !== "smtp") {
     throw new Error(
-      "Email preview mode is disabled in production.",
+      "Production email delivery requires SMTP.",
     );
   }
 
@@ -23,31 +25,30 @@ export function getMailMode() {
 }
 
 export function getMailFrom() {
-  const from = process.env.MAIL_FROM;
+  const from = process.env.MAIL_FROM?.trim();
 
   if (getMailMode() === "smtp" && !from) {
     throw new Error("MAIL_FROM is not configured.");
   }
 
+  if (from && /[\r\n]/.test(from)) {
+    throw new Error("Invalid MAIL_FROM configuration.");
+  }
+
   return from || "DevHire <no-reply@devhire.test>";
 }
 
-export function getMailTransporter() {
-  if (transporter) return transporter;
-
+export function validateMailConfig() {
   const mode = getMailMode();
+  const from = getMailFrom();
 
   if (mode === "preview") {
-    transporter = nodemailer.createTransport({
-      jsonTransport: true,
-    });
-
-    return transporter;
+    return { mode, from };
   }
 
-  const host = process.env.SMTP_HOST;
+  const host = process.env.SMTP_HOST?.trim();
   const port = Number(process.env.SMTP_PORT || 587);
-  const user = process.env.SMTP_USER;
+  const user = process.env.SMTP_USER?.trim();
   const pass = process.env.SMTP_PASS;
 
   if (!host || !user || !pass) {
@@ -56,26 +57,72 @@ export function getMailTransporter() {
     );
   }
 
-  if (
-    !Number.isInteger(port) ||
-    port < 1 ||
-    port > 65535
-  ) {
-    throw new Error("Invalid SMTP port.");
+  if (![465, 587, 2465, 2587].includes(port)) {
+    throw new Error("Unsupported SMTP port.");
   }
 
-  transporter = nodemailer.createTransport({
+  if (
+    production &&
+    /^(smtp\.gmail\.com|smtp\.googlemail\.com)$/i.test(host)
+  ) {
+    throw new Error(
+      "Personal Gmail SMTP is not permitted in production.",
+    );
+  }
+
+  if (
+    host.toLowerCase() === "smtp.resend.com" &&
+    user !== "resend"
+  ) {
+    throw new Error("Invalid Resend SMTP username.");
+  }
+
+  return {
+    mode,
+    from,
     host,
     port,
-    secure: port === 465,
-    requireTLS: port !== 465,
+    user,
+    pass,
+  };
+}
+
+export function getMailTransporter() {
+  if (transporter) return transporter;
+
+  const config = validateMailConfig();
+
+  if (config.mode === "preview") {
+    transporter = nodemailer.createTransport({
+      jsonTransport: true,
+    });
+
+    return transporter;
+  }
+
+  const secure = [465, 2465].includes(config.port);
+
+  transporter = nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure,
+    requireTLS: !secure,
+
     auth: {
-      user,
-      pass,
+      user: config.user,
+      pass: config.pass,
     },
+
     connectionTimeout: 10000,
     greetingTimeout: 10000,
     socketTimeout: 15000,
+
+    disableFileAccess: true,
+    disableUrlAccess: true,
+
+    logger: false,
+    debug: false,
+
     tls: {
       minVersion: "TLSv1.2",
       rejectUnauthorized: true,
@@ -83,4 +130,22 @@ export function getMailTransporter() {
   });
 
   return transporter;
+}
+
+export async function verifyMailConnection() {
+  const mode = getMailMode();
+
+  if (mode === "preview") {
+    return {
+      mode,
+      verified: false,
+    };
+  }
+
+  await getMailTransporter().verify();
+
+  return {
+    mode,
+    verified: true,
+  };
 }

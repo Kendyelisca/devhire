@@ -28,8 +28,10 @@ import messagingRoutes from "./routes/messaging.routes.js";
 import { initializeSocketServer } from "./realtime/socket.js";
 
 import { validateMfaEncryptionKey } from "./utils/mfaCrypto.js";
+import { validateMailConfig } from "./config/mailer.js";
 
 validateMfaEncryptionKey();
+validateMailConfig();
 
 const app = express();
 const PORT = securityConfig.port;
