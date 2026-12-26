@@ -1,3 +1,4 @@
+import { logger, safeErrorDetails } from "../config/logger.js";
 import { z } from "zod";
 
 import {
@@ -29,7 +30,7 @@ export async function forgotPassword(req, res) {
     await requestPasswordReset(parsed.data.email);
   } catch {
     // Keep the public response independent of account existence.
-    console.error("Password recovery request failed.");
+    logger.error({ event: "auth.password_recovery.failed" }, "Password recovery request failed");
   }
 
   return res.status(200).json({

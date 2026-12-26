@@ -1,3 +1,5 @@
+import { logger } from "../config/logger.js";
+import { recordSecurityEvent } from "../config/metrics.js";
 import { securityConfig } from "../config/security.js";
 
 const SAFE_METHODS = new Set([
@@ -25,6 +27,15 @@ export function protectAgainstCsrf(
     !securityConfig.allowedOrigins.includes(origin) ||
     requestHeader !== "1"
   ) {
+    recordSecurityEvent("csrf_rejected");
+
+    (req.log || logger).warn(
+      {
+        event: "security.csrf.rejected",
+      },
+      "CSRF validation rejected request",
+    );
+
     return res.status(403).json({
       message: "Request origin could not be verified.",
     });

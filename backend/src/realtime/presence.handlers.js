@@ -1,3 +1,4 @@
+import { logger, safeErrorDetails } from "../config/logger.js";
 import { prisma } from "../config/prisma.js";
 
 import {
@@ -211,10 +212,7 @@ export function registerPresenceHandlers(socket) {
           participants,
         });
       } catch (error) {
-        console.error(
-          "Presence request failed:",
-          error.message,
-        );
+        logger.error({ event: "presence.request.failed", error: safeErrorDetails(error) }, "Presence request failed");
 
         acknowledge({
           success: false,

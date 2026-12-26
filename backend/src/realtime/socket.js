@@ -1,3 +1,4 @@
+import { logger, safeErrorDetails } from "../config/logger.js";
 import cookieParser from "cookie-parser";
 import { readAccessCookie } from "../utils/authCookies.js";
 import { authenticateSessionToken } from "../services/sessionAuthentication.service.js";
@@ -200,7 +201,7 @@ export function initializeSocketServer(httpServer) {
     }
   });
 
-  console.log("DevHire real-time server initialized.");
+  logger.info({ event: "socket.server.initialized" }, "DevHire real-time server initialized");
 
   return io;
 }
@@ -215,10 +216,7 @@ export function emitToUser(userId, event, payload) {
 
     return true;
   } catch (error) {
-    console.error(
-      "Real-time event delivery failed:",
-      error.message,
-    );
+    logger.error({ event: "socket.delivery.failed", error: safeErrorDetails(error) }, "Real-time event delivery failed");
 
     return false;
   }

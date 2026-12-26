@@ -1,3 +1,5 @@
+import { logger } from "../config/logger.js";
+import { recordSecurityEvent } from "../config/metrics.js";
 import {
   rotateRefreshToken,
   revokeSessionByRefreshToken,
@@ -52,12 +54,13 @@ export async function refreshSession(
       if (error.code === "REFRESH_TOKEN_REUSED") {
         revokeSocketSession(error.sessionId);
 
-        console.warn(
-          "Refresh token reuse detected.",
+        recordSecurityEvent("refresh_token_reuse");
+
+        (req.log || logger).warn(
           {
-            sessionId: error.sessionId,
-            userId: error.userId,
+            event: "security.refresh_token.reused",
           },
+          "Refresh token reuse detected",
         );
       }
 

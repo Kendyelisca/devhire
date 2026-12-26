@@ -1,3 +1,5 @@
+import { recordSecurityEvent } from "../config/metrics.js";
+import { logger, safeErrorDetails } from "../config/logger.js";
 import helmet from "helmet";
 import cors from "cors";
 import { rateLimit } from "express-rate-limit";
@@ -22,6 +24,15 @@ export const securityHeaders = helmet({
 
 export function validateRequestOrigin(req, res, next) {
   if (!isAllowedOrigin(req.headers.origin)) {
+    recordSecurityEvent("origin_rejected");
+
+    (req.log || logger).warn(
+      {
+        event: "security.origin.rejected",
+      },
+      "Request origin rejected",
+    );
+
     return res.status(403).json({
       message: "Request origin is not allowed.",
     });
@@ -57,6 +68,7 @@ export const apiCors = cors({
     "RateLimit-Policy",
     "Retry-After",
     "Content-Disposition",
+    "X-Request-ID",
   ],
 
   credentials: true,
@@ -159,11 +171,16 @@ export function apiErrorHandler(error, req, res, next) {
   };
 
   if (status >= 500) {
-    console.error("API Error:", {
-      name: error.name || "Error",
-      status,
-      method: req.method,
-    });
+    const requestLogger = req.log || logger;
+
+    requestLogger.error(
+      {
+        event: "http.request.error",
+        statusCode: status,
+        error: safeErrorDetails(error),
+      },
+      "API request failed",
+    );
   }
 
   return res.status(status).json({

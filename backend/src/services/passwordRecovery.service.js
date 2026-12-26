@@ -1,3 +1,4 @@
+import { logger, safeErrorDetails } from "../config/logger.js";
 import { prisma } from "../config/prisma.js";
 
 import {
@@ -121,6 +122,6 @@ export async function requestPasswordReset(email) {
     });
 
     // Never log the token or email contents.
-    console.error("Password recovery email delivery failed.");
+    logger.error({ event: "auth.password_recovery_email.failed" }, "Password recovery email delivery failed");
   }
 }

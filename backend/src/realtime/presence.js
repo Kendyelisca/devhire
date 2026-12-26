@@ -1,3 +1,4 @@
+import { logger, safeErrorDetails } from "../config/logger.js";
 import { prisma } from "../config/prisma.js";
 
 const OFFLINE_GRACE_MS = 5000;
@@ -25,10 +26,7 @@ function notifyPresenceChanged(userId) {
   Promise.resolve()
     .then(() => presenceListener(userId))
     .catch((error) => {
-      console.error(
-        "Presence notification failed:",
-        error.message,
-      );
+      logger.error({ event: "presence.notification.failed", error: safeErrorDetails(error) }, "Presence notification failed");
     });
 }
 
@@ -51,10 +49,7 @@ function persistLastSeen(userId, lastSeenAt) {
       }),
     )
     .catch((error) => {
-      console.error(
-        "Last seen update failed:",
-        error.message,
-      );
+      logger.error({ event: "presence.last_seen.failed", error: safeErrorDetails(error) }, "Last seen update failed");
     });
 
   pendingWrites.set(userId, pending);

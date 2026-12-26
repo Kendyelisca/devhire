@@ -1,3 +1,4 @@
+import { logger, safeErrorDetails } from "../config/logger.js";
 import { z } from "zod";
 
 import {
@@ -49,9 +50,7 @@ export async function resetPassword(req, res, next) {
     try {
       revokeUserSessions(result.userId);
     } catch {
-      console.error(
-        "Real-time session revocation failed.",
-      );
+      logger.error({ event: "auth.socket_revocation.failed" }, "Real-time session revocation failed");
     }
 
     return res.status(200).json({

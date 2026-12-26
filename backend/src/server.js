@@ -6,6 +6,16 @@ import { createServer } from "node:http";
 
 import { securityConfig } from "./config/security.js";
 import { prisma } from "./config/prisma.js";
+import { logger, safeErrorDetails } from "./config/logger.js";
+import { requestLogging } from "./middleware/requestLogging.middleware.js";
+
+import {
+  livenessHandler,
+  readinessHandler,
+  markServerDraining,
+} from "./middleware/health.middleware.js";
+
+import { metricsHandler } from "./middleware/metrics.middleware.js";
 
 import {
   securityHeaders,
@@ -39,6 +49,7 @@ const PORT = securityConfig.port;
 app.disable("x-powered-by");
 app.set("trust proxy", securityConfig.trustProxy);
 
+app.use(requestLogging);
 app.use(securityHeaders);
 app.use(validateRequestOrigin);
 app.use(apiCors);
@@ -63,9 +74,13 @@ app.get("/api/health", async (req, res) => {
       service: "DevHire API",
     });
   } catch (error) {
-    console.error("Database health check failed:", {
-      name: error.name || "Error",
-    });
+    (req.log || logger).error(
+      {
+        event: "database.health.failed",
+        error: safeErrorDetails(error),
+      },
+      "Database health check failed",
+    );
 
     res.status(503).json({
       status: "unhealthy",
@@ -74,7 +89,12 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
+app.get("/api/health/live", livenessHandler);
+
 app.use("/api", globalApiLimiter);
+
+app.get("/api/health/ready", readinessHandler);
+app.get("/api/metrics", metricsHandler);
 
 app.use(express.json({
   limit: securityConfig.jsonLimit,
@@ -98,16 +118,15 @@ const httpServer = createServer(app);
 const io = initializeSocketServer(httpServer);
 
 httpServer.listen(PORT, () => {
-  console.log(
-    `DevHire API running at http://localhost:${PORT}`,
-  );
-
-  console.log(
-    `Security mode: ${
-      securityConfig.isProduction
+  logger.info(
+    {
+      event: "server.started",
+      port: PORT,
+      securityMode: securityConfig.isProduction
         ? "production"
-        : "development"
-    }`,
+        : "development",
+    },
+    "DevHire API started",
   );
 });
 
@@ -118,11 +137,12 @@ async function gracefulShutdown(signal) {
   if (shuttingDown) return;
 
   shuttingDown = true;
+  markServerDraining();
 
-  console.log(`Graceful shutdown started: ${signal}`);
+  logger.info({ event: "server.shutdown.started", signal }, "Graceful shutdown started");
 
   const forceShutdown = setTimeout(() => {
-    console.error("Graceful shutdown timed out.");
+    logger.error({ event: "server.shutdown.timeout" }, "Graceful shutdown timed out");
     process.exit(1);
   }, 15000);
 
@@ -146,12 +166,12 @@ async function gracefulShutdown(signal) {
 
     clearTimeout(forceShutdown);
 
-    console.log("Database connections closed.");
-    console.log("DevHire API shutdown completed.");
+    logger.info({ event: "database.disconnected" }, "Database connections closed");
+    logger.info({ event: "server.shutdown.completed" }, "DevHire API shutdown completed");
 
     process.exit(0);
   } catch {
-    console.error("Graceful shutdown failed.");
+    logger.error({ event: "server.shutdown.failed" }, "Graceful shutdown failed");
     process.exit(1);
   }
 }

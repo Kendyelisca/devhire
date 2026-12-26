@@ -1,3 +1,4 @@
+import { logger, safeErrorDetails } from "../config/logger.js";
 import { z } from "zod";
 
 import {
@@ -38,9 +39,7 @@ export async function changeAccountStatus(req, res, next) {
     try {
       revokeUserSessions(result.user.id);
     } catch {
-      console.error(
-        "Unable to disconnect account socket sessions.",
-      );
+      logger.error({ event: "admin.socket_revocation.failed" }, "Unable to disconnect account socket sessions");
     }
 
     return res.status(200).json({

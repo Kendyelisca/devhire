@@ -1,3 +1,4 @@
+import { logger, safeErrorDetails } from "../config/logger.js";
 import { z } from "zod";
 
 import {
@@ -89,9 +90,7 @@ const sendAuthResponse = async (
 
 function scheduleEmailVerification(userId) {
   void issueEmailVerification(userId).catch(() => {
-    console.error(
-      "Unable to initiate registration email verification.",
-    );
+    logger.error({ event: "auth.verification_email.failed" }, "Unable to initiate registration email verification");
   });
 }
 

@@ -1,3 +1,4 @@
+import { logger, safeErrorDetails } from "../config/logger.js";
 import { availableJobFilter } from "../utils/jobAvailability.js";
 import { prisma } from "../config/prisma.js";
 import { emitToUser } from "../realtime/socket.js";
@@ -205,9 +206,7 @@ export const submitApplication = async (userId, jobId, coverLetter, file) => {
         await removeCV(storedCV);
       }
     } catch {
-      console.error(
-        "CV cleanup deferred for storage reconciliation.",
-      );
+      logger.error({ event: "storage.cv_cleanup.deferred" }, "CV cleanup deferred for storage reconciliation");
     }
 
     if (error.code === "P2002") {

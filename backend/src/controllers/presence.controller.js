@@ -1,3 +1,4 @@
+import { logger, safeErrorDetails } from "../config/logger.js";
 import { z } from "zod";
 import { prisma } from "../config/prisma.js";
 
@@ -112,10 +113,7 @@ export async function updatePresencePreference(
       try {
         await broadcastPresencePreference(userId);
       } catch (error) {
-        console.error(
-          "Presence preference broadcast failed:",
-          error.message,
-        );
+        logger.error({ event: "presence.preference_broadcast.failed", error: safeErrorDetails(error) }, "Presence preference broadcast failed");
       }
     }
 
