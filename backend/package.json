@@ -5,7 +5,12 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "node --watch --experimental-strip-types src/server.js",
-    "start": "node --experimental-strip-types src/server.js"
+    "start": "node --experimental-strip-types src/server.js",
+    "db:backup": "node scripts/backup-database.js",
+    "db:restore": "node scripts/restore-database.js",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:migrate:status": "prisma migrate status",
+    "db:backup:prune": "node scripts/prune-backups.js"
   },
   "keywords": [],
   "author": "",

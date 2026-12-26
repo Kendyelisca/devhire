@@ -95,7 +95,7 @@ app.use(apiErrorHandler);
 
 const httpServer = createServer(app);
 
-initializeSocketServer(httpServer);
+const io = initializeSocketServer(httpServer);
 
 httpServer.listen(PORT, () => {
   console.log(
@@ -109,4 +109,57 @@ httpServer.listen(PORT, () => {
         : "development"
     }`,
   );
+});
+
+
+let shuttingDown = false;
+
+async function gracefulShutdown(signal) {
+  if (shuttingDown) return;
+
+  shuttingDown = true;
+
+  console.log(`Graceful shutdown started: ${signal}`);
+
+  const forceShutdown = setTimeout(() => {
+    console.error("Graceful shutdown timed out.");
+    process.exit(1);
+  }, 15000);
+
+  forceShutdown.unref();
+
+  try {
+    await new Promise((resolve, reject) => {
+      io.close((error) => {
+        if (error && error.code !== "ERR_SERVER_NOT_RUNNING") {
+          reject(error);
+          return;
+        }
+
+        resolve();
+      });
+
+      httpServer.closeIdleConnections?.();
+    });
+
+    await prisma.$disconnect();
+
+    clearTimeout(forceShutdown);
+
+    console.log("Database connections closed.");
+    console.log("DevHire API shutdown completed.");
+
+    process.exit(0);
+  } catch {
+    console.error("Graceful shutdown failed.");
+    process.exit(1);
+  }
+}
+
+process.once("SIGTERM", () => {
+  void gracefulShutdown("SIGTERM");
+});
+
+process.once("SIGINT", () => {
+  void gracefulShutdown("SIGINT");
 });
