@@ -7,14 +7,11 @@ import {
   notifyApplicationStatusChanged,
   notifyApplicationWithdrawn,
 } from "./recruitmentNotification.service.js";
-import { randomUUID } from "node:crypto";
-import { mkdir, writeFile, unlink } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const CV_DIRECTORY = fileURLToPath(
-  new URL("../../uploads/cvs/", import.meta.url),
-);
+import {
+  storeCV,
+  retrieveCV,
+  removeCV,
+} from "./storage/cvStorage.service.js";
 
 const createError = (message, status) =>
   Object.assign(new Error(message), { status });
@@ -66,15 +63,43 @@ export const submitApplication = async (userId, jobId, coverLetter, file) => {
     throw createError("Developer profile not found.", 404);
   }
 
-  const storageKey = `${randomUUID()}.pdf`;
-  const filePath = path.join(CV_DIRECTORY, storageKey);
-
-  await mkdir(CV_DIRECTORY, { recursive: true });
-
-  await writeFile(filePath, file.buffer, {
-    flag: "wx",
-    mode: 0o600,
+  const existingApplication = await prisma.application.findUnique({
+    where: {
+      userId_jobId: {
+        userId,
+        jobId,
+      },
+    },
+    select: {
+      id: true,
+    },
   });
+
+  if (existingApplication) {
+    throw createError(
+      "You have already applied for this vacancy.",
+      409,
+    );
+  }
+
+  const availableJob = await prisma.job.findFirst({
+    where: {
+      id: jobId,
+      ...availableJobFilter(),
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (!availableJob) {
+    throw createError(
+      "This vacancy is no longer available.",
+      404,
+    );
+  }
+
+  const storedCV = await storeCV(file);
 
   let committed;
 
@@ -139,13 +164,7 @@ export const submitApplication = async (userId, jobId, coverLetter, file) => {
       const cv = await tx.cV.create({
         data: {
           developerProfileId: profile.id,
-          fileName: path
-            .basename(file.originalname)
-            .replace(/[\x00-\x1F\x7F]/g, "")
-            .slice(0, 255),
-          storageKey,
-          mimeType: "application/pdf",
-          fileSize: file.size,
+          ...storedCV,
         },
       });
 
@@ -172,9 +191,24 @@ export const submitApplication = async (userId, jobId, coverLetter, file) => {
       };
     });
   } catch (error) {
-    await unlink(filePath).catch((cleanupError) => {
-      console.error("CV cleanup failed:", cleanupError);
-    });
+    try {
+      const persistedCV = await prisma.cV.findUnique({
+        where: {
+          storageKey: storedCV.storageKey,
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (!persistedCV) {
+        await removeCV(storedCV);
+      }
+    } catch {
+      console.error(
+        "CV cleanup deferred for storage reconciliation.",
+      );
+    }
 
     if (error.code === "P2002") {
       throw createError("You have already applied for this vacancy.", 409);
@@ -407,14 +441,5 @@ export const getApplicationCV = async (userId, applicationId) => {
     throw createError("CV not found.", 404);
   }
 
-  const { storageKey, fileName } = application.cv;
-
-  if (!/^[a-f0-9-]{36}\.pdf$/i.test(storageKey)) {
-    throw createError("Invalid CV storage reference.", 500);
-  }
-
-  return {
-    filePath: path.join(CV_DIRECTORY, storageKey),
-    fileName,
-  };
+  return retrieveCV(application.cv);
 };

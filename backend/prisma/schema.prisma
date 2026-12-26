@@ -192,14 +192,20 @@ model Application {
   @@map("applications")
 }
 
+enum CVStorageProvider {
+  LOCAL
+  R2
+}
+
 model CV {
-  id                 String   @id @default(uuid()) @db.Uuid
-  developerProfileId String   @db.Uuid
+  storageProvider    CVStorageProvider @default(LOCAL)
+  id                 String            @id @default(uuid()) @db.Uuid
+  developerProfileId String            @db.Uuid
   fileName           String
-  storageKey         String   @unique
+  storageKey         String            @unique
   mimeType           String
   fileSize           Int
-  createdAt          DateTime @default(now())
+  createdAt          DateTime          @default(now())
 
   developerProfile DeveloperProfile @relation(fields: [developerProfileId], references: [id], onDelete: Cascade)
   applications     Application[]

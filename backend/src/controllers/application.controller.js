@@ -129,12 +129,13 @@ export const downloadApplicationCV = async (req, res, next) => {
 
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cross-Origin-Resource-Policy", "same-site");
 
-    res.download(cv.filePath, cv.fileName, (error) => {
-      if (error) {
-        next(error);
-      }
-    });
+    res.attachment(cv.fileName);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Length", String(cv.fileSize));
+
+    return res.end(cv.buffer);
   } catch (error) {
     handleError(error, res, next);
   }
