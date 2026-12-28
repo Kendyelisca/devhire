@@ -260,6 +260,7 @@ export function AuthProvider({ children }) {
       name: payload.name,
       email: payload.email,
       password: payload.password,
+      legalAcceptance: payload.legalAcceptance,
       ...(isEmployer
         ? {
             companyName:

@@ -1,0 +1,15 @@
+node_modules
+generated
+uploads
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+npm-debug.log*
+coverage
+dist
+*.dump
+*.sql
+*.pem
+*.key

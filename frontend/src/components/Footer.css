@@ -1,0 +1,140 @@
+.devhire-footer {
+  width: 100%;
+  margin-top: auto;
+  background: #0b0e17;
+  border-top: 1px solid rgba(148, 163, 184, 0.13);
+  color: #94a3b8;
+}
+
+.devhire-footer-container {
+  width: min(1160px, calc(100% - 64px));
+  margin: 0 auto;
+  padding: 40px 0 20px;
+}
+
+.devhire-footer-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  gap: 32px;
+  padding-bottom: 28px;
+}
+
+.devhire-footer-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.devhire-footer-brand .brand {
+  text-decoration: none;
+}
+
+.devhire-footer-brand p {
+  max-width: 290px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #94a3b8;
+}
+
+.devhire-footer-domain {
+  font-size: 13px;
+  font-weight: 600;
+  color: #a5b4fc;
+}
+
+.devhire-footer-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.devhire-footer-group h2 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.devhire-footer-group a {
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1.6;
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.devhire-footer-group a:hover {
+  color: #a5b4fc;
+}
+
+.devhire-footer a:focus-visible {
+  outline: 2px solid #818cf8;
+  outline-offset: 5px;
+  border-radius: 3px;
+}
+
+.devhire-footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(148, 163, 184, 0.13);
+  font-size: 12px;
+}
+
+.devhire-footer-bottom p {
+  margin: 0;
+}
+
+.devhire-footer-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.devhire-footer-values span {
+  color: #94a3b8;
+}
+
+@media (max-width: 900px) {
+  .devhire-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+}
+
+@media (max-width: 520px) {
+  .devhire-footer-container {
+    padding: 28px 0 20px;
+  }
+
+  .devhire-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 20px;
+  }
+
+  .devhire-footer-brand {
+    grid-column: 1 / -1;
+  }
+
+  .devhire-footer-bottom {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .devhire-footer-values {
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .devhire-footer-group a {
+    transition: none;
+  }
+}

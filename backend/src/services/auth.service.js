@@ -23,7 +23,12 @@ const safeUserSelect = {
   },
 };
 
-export const registerDeveloper = async ({ name, email, password }) => {
+export const registerDeveloper = async ({
+  name,
+  email,
+  password,
+  legalAcceptance,
+}) => {
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
 
   return prisma.user.create({
@@ -32,6 +37,9 @@ export const registerDeveloper = async ({ name, email, password }) => {
       email,
       passwordHash,
       role: "DEVELOPER",
+      legalAcceptances: {
+        create: legalAcceptance,
+      },
       developerProfile: {
         create: {},
       },
@@ -45,6 +53,7 @@ export const registerEmployer = async ({
   email,
   password,
   companyName,
+  legalAcceptance,
 }) => {
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
 
@@ -54,6 +63,9 @@ export const registerEmployer = async ({
       email,
       passwordHash,
       role: "EMPLOYER",
+      legalAcceptances: {
+        create: legalAcceptance,
+      },
       employer: {
         create: {
           companyName,

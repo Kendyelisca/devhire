@@ -58,6 +58,7 @@ enum ApplicationStatus {
 }
 
 model User {
+  legalAcceptances      LegalAcceptance[]
   authSessions          AuthSession[]
   adminMfa              AdminMfa?
   adminMfaChallenges    AdminMfaChallenge[]
@@ -487,4 +488,23 @@ model SessionRefreshToken {
   @@index([sessionId, consumedAt])
   @@index([expiresAt])
   @@map("session_refresh_tokens")
+}
+
+model LegalAcceptance {
+  id                  String   @id @default(uuid()) @db.Uuid
+  userId              String   @db.Uuid
+  termsVersion        String   @db.VarChar(32)
+  privacyVersion      String   @db.VarChar(32)
+  communityVersion    String   @db.VarChar(32)
+  recruitmentVersion  String   @db.VarChar(32)
+  language            String   @db.VarChar(10)
+  termsAccepted       Boolean
+  privacyAcknowledged Boolean
+  adultConfirmed      Boolean
+  acceptedAt          DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, acceptedAt])
+  @@map("legal_acceptances")
 }

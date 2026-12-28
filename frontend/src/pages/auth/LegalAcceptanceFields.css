@@ -1,0 +1,74 @@
+.auth-legal-fields {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 10px 0;
+  padding: 18px 16px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.025);
+}
+
+.auth-legal-fields legend {
+  padding: 0 8px;
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.auth-legal-notice {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.auth-form .auth-legal-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.65;
+  cursor: pointer;
+}
+
+.auth-form .auth-legal-option input[type="checkbox"] {
+  appearance: auto;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 3px 0 0;
+  padding: 0;
+  accent-color: #6366f1;
+  cursor: pointer;
+}
+
+.auth-legal-fields a {
+  color: #a5b4fc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-legal-fields a:hover {
+  color: #c7d2fe;
+}
+
+.auth-legal-fields a:focus-visible,
+.auth-legal-option input:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 3px;
+}
+
+.auth-legal-information {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #64748b;
+  padding-top: 4px;
+}
+
+.auth-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -6,6 +6,7 @@ import { SocketProvider } from "./context/SocketContext";
 import { MessagingProvider } from "./context/MessagingContext";
 
 import MainNavbar from "./components/MainNavbar";
+import Footer from "./components/Footer";
 
 
 
@@ -57,6 +58,8 @@ const ApplicationsPage = lazy(() => import("./pages/ApplicationsPage"));
 const EmployerDashboard = lazy(() => import("./pages/employer/EmployerDashboard"));
 const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
+const LegalCenterPage = lazy(() => import("./pages/legal/LegalCenterPage"));
+const LegalDocumentPage = lazy(() => import("./pages/legal/LegalDocumentPage"));
 
 function PageLoader() {
   return (
@@ -258,7 +261,7 @@ function HomePage() {
                 <span>
                   <span className="status-dot" /> Profile ready
                 </span>
-                <span>devhire.app</span>
+                <span>devhire.pro</span>
               </div>
             </div>
 
@@ -436,17 +439,7 @@ function HomePage() {
         </section>
       </main>
 
-      <footer className="footer">
-        <a className="brand" href="#home">
-          <span className="brand-icon">&lt;/&gt;</span>
-          <span>
-            dev<span className="brand-accent">hire</span>
-          </span>
-        </a>
-
-        <p>Built for developers. Designed for what's next.</p>
-        <span>© 2026 DevHire · Project in development</span>
-      </footer>
+      <Footer />
     </div>
   );
 }
@@ -465,6 +458,8 @@ function App() {
         <Routes>
           {/* Public pages */}
           <Route path="/" element={<HomePage />} />
+          <Route path="/legal" element={<LegalCenterPage />} />
+          <Route path="/legal/:slug" element={<LegalDocumentPage />} />
           <Route path="/jobs" element={<JobsPage />} />
           <Route path="/jobs/:id" element={<JobDetailsPage />} />
 

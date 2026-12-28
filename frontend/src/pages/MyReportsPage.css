@@ -1,24 +1,14 @@
 .dh-my-reports {
-  width: min(100% - 40px, 1050px);
-  margin: 48px auto 80px;
   color: #eef0ff;
 }
 
 .dh-my-reports-header {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 20px;
-  margin: 28px 0;
 }
 
-.dh-my-reports-header h1 {
-  font-size: clamp(32px, 5vw, 48px);
-  margin: 12px 0;
-  letter-spacing: -1.5px;
-}
 
-.dh-my-reports-header p,
+
 .dh-my-reports-privacy p,
 .dh-my-reports-empty p {
   color: #a0a7c0;
@@ -28,7 +18,7 @@
 
 .dh-my-reports-privacy {
   padding: 20px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
   border: 1px solid #818cf840;
   border-radius: 12px;
   background: #818cf80b;
@@ -128,7 +118,7 @@
 }
 
 .dh-my-reports-empty {
-  padding: 48px 24px;
+  padding: 32px 24px;
   border: 1px solid #30354b;
   border-radius: 14px;
   background: #171b2d;
@@ -136,7 +126,7 @@
 }
 
 .dh-my-reports-empty h2 {
-  font-size: 22px;
+  font-size: 20px;
   margin-bottom: 12px;
 }
 
@@ -161,10 +151,6 @@
 }
 
 @media (max-width: 600px) {
-  .dh-my-reports {
-    width: calc(100% - 28px);
-    margin-top: 24px;
-  }
 
   .dh-my-reports-header,
   .dh-my-report-top {

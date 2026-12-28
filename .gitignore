@@ -5,3 +5,5 @@ dist/
 !.env.example
 generated/
 .DS_Store
+!.env.docker.example
+!.env.production.example

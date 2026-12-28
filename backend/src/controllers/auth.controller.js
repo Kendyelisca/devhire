@@ -1,3 +1,4 @@
+import { LEGAL_CONFIG } from "../config/legal.js";
 import { logger, safeErrorDetails } from "../config/logger.js";
 import { z } from "zod";
 
@@ -32,7 +33,19 @@ const passwordSchema = z
     "Password must not exceed 72 bytes.",
   );
 
+const legalAcceptanceSchema = z.object({
+  termsVersion: z.literal(LEGAL_CONFIG.termsVersion),
+  privacyVersion: z.literal(LEGAL_CONFIG.privacyVersion),
+  communityVersion: z.literal(LEGAL_CONFIG.communityVersion),
+  recruitmentVersion: z.literal(LEGAL_CONFIG.recruitmentVersion),
+  language: z.enum(LEGAL_CONFIG.languages),
+  termsAccepted: z.literal(true),
+  privacyAcknowledged: z.literal(true),
+  adultConfirmed: z.literal(true),
+}).strict();
+
 const commonSchema = z.object({
+  legalAcceptance: legalAcceptanceSchema,
   name: z.string().trim().min(2).max(80),
   email: z
     .string()

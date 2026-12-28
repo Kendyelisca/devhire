@@ -84,18 +84,18 @@ function ReportHistory() {
   const pagination = result?.pagination;
 
   return (
-    <main className="dh-my-reports">
+    <main className="jobs-section dh-my-reports">
       <Link to="/jobs" className="back-link">
         &larr; Explore opportunities
       </Link>
 
-      <header className="dh-my-reports-header">
+      <header className="section-heading dh-my-reports-header">
         <div>
           <span className="section-kicker">
             TRUST AND SAFETY
           </span>
 
-          <h1>My reports.</h1>
+          <h1>My <span className="gradient-text">reports.</span></h1>
 
           <p>
             Track the reports you have submitted
@@ -141,7 +141,7 @@ function ReportHistory() {
         </div>
       ) : reports.length === 0 ? (
         <div className="dh-my-reports-empty">
-          <h2>No reports on this page.</h2>
+          <h2>No reports yet.</h2>
 
           <p>
             Reports submitted from vacancy pages
@@ -149,7 +149,7 @@ function ReportHistory() {
           </p>
 
           <Link to="/jobs" className="btn btn-primary">
-            Browse vacancies
+            Explore opportunities
           </Link>
         </div>
       ) : (

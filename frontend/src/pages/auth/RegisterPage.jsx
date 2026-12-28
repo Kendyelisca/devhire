@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { LEGAL_VERSION } from "../../data/legalPolicies";
+import LegalAcceptanceFields from "./LegalAcceptanceFields";
 
 export default function RegisterPage() {
   const { role } = useParams();
@@ -15,9 +17,23 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const [legalAcceptance, setLegalAcceptance] = useState({
+    termsAccepted: false,
+    privacyAcknowledged: false,
+    adultConfirmed: false,
+  });
+
+  const legalComplete =
+    legalAcceptance.termsAccepted &&
+    legalAcceptance.privacyAcknowledged &&
+    legalAcceptance.adultConfirmed;
 
   async function handleSubmit(event) {
     event.preventDefault();
+
+    if (submitting) return;
     setError("");
 
     if (password.length < 8) {
@@ -30,6 +46,13 @@ export default function RegisterPage() {
       return;
     }
 
+    if (!legalComplete) {
+      setError("Please complete all required legal declarations.");
+      return;
+    }
+
+    setSubmitting(true);
+
     try {
       const newUser = await register({
         name,
@@ -37,11 +60,21 @@ export default function RegisterPage() {
         password,
         role: validRole,
         company,
+        legalAcceptance: {
+          termsVersion: LEGAL_VERSION,
+          privacyVersion: LEGAL_VERSION,
+          communityVersion: LEGAL_VERSION,
+          recruitmentVersion: LEGAL_VERSION,
+          language: "en",
+          ...legalAcceptance,
+        },
       });
 
       navigate(newUser.role === "employer" ? "/employer" : "/applications");
     } catch (err) {
       setError(err.message);
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -140,10 +173,22 @@ export default function RegisterPage() {
             required
           />
 
-          {error && <p className="auth-error">{error}</p>}
+          <LegalAcceptanceFields
+            value={legalAcceptance}
+            onChange={setLegalAcceptance}
+            disabled={submitting}
+          />
 
-          <button type="submit" className="auth-submit">
-            Create account <span>→</span>
+          {error && <p className="auth-error" role="alert">{error}</p>}
+
+          <button
+            type="submit"
+            className="auth-submit"
+            disabled={!legalComplete || submitting}
+            aria-busy={submitting}
+          >
+            {submitting ? "Creating account..." : "Create account"}
+            {!submitting && <span>&rarr;</span>}
           </button>
         </form>
 
