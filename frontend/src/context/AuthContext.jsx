@@ -133,6 +133,9 @@ export function AuthProvider({ children }) {
           clearLocalSession();
           setUser(null);
           setInitializationError("");
+        } else if (!expectedSessionId) {
+          setUser(null);
+          setInitializationError("");
         } else {
           setInitializationError(
             "Unable to verify your session. Please try again.",

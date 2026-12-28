@@ -72,9 +72,23 @@ async function sendRequest(endpoint, options = {}) {
 }
 
 async function readResponse(response) {
-  const data = await response.json().catch(
-    () => ({}),
-  );
+  const contentType =
+    response.headers.get("content-type") || "";
+
+  if (response.status === 204) {
+    return null;
+  }
+
+  if (!contentType.toLowerCase().includes("application/json")) {
+    const error = new Error(
+      "The service is temporarily unavailable. Please try again later.",
+    );
+
+    error.status = response.ok ? 503 : response.status;
+    throw error;
+  }
+
+  const data = await response.json();
 
   if (!response.ok) {
     const error = new Error(
