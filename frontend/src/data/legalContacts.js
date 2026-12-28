@@ -1,4 +1,4 @@
-﻿export const LEGAL_CONTACTS = Object.freeze({
+export const LEGAL_CONTACTS = Object.freeze({
   platform: "DevHire",
   operator: "Kendy Elisca",
   country: "Brazil",
