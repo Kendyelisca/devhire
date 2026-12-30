@@ -108,5 +108,7 @@ export const databaseConfig = Object.freeze({
         }
       : false,
 
+  enableChannelBinding: production,
+
   application_name: "devhire-api",
 });
