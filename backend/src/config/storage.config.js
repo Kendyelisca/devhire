@@ -48,6 +48,15 @@ export function validateR2Config() {
     throw new Error("Invalid or missing R2_BUCKET_NAME.");
   }
 
+  if (
+    isProduction &&
+    config.bucket !== "devhire-production-cvs"
+  ) {
+    throw new Error(
+      "Production R2 storage must use devhire-production-cvs.",
+    );
+  }
+
   return config;
 }
 
