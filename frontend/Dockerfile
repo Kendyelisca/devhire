@@ -21,7 +21,9 @@ FROM nginxinc/nginx-unprivileged:stable-alpine AS production
 
 COPY --from=build /app/dist /usr/share/nginx/html
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/devhire.conf.template
+
+COPY --chmod=755 docker-entrypoint-devhire.sh /docker-entrypoint.d/25-devhire-proxy.sh
 
 EXPOSE 8080
 
