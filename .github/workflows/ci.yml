@@ -104,6 +104,9 @@ jobs:
       - name: Build frontend image
         run: docker build --target production -t devhire-frontend:ci ./frontend
 
+      - name: Build ClamAV image
+        run: docker build -t devhire-clamav:ci ./infra/clamav
+
       - name: Validate production Compose
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/devhire_ci
@@ -113,5 +116,6 @@ jobs:
           R2_ACCOUNT_ID: ci-placeholder
           R2_ACCESS_KEY_ID: ci-placeholder
           R2_SECRET_ACCESS_KEY: ci-placeholder
+          R2_BUCKET_NAME: devhire-production-cvs
           SMTP_PASS: ci-placeholder
         run: docker compose -f compose.production.yaml config --quiet
