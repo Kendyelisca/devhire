@@ -6,7 +6,7 @@ import { submitApplication } from "../controllers/application.controller.js";
 
 import { authenticate, authorize } from "../middleware/auth.middleware.js";
 
-import { uploadCV } from "../middleware/upload.middleware.js";
+import { withCVUpload } from "../middleware/upload.middleware.js";
 
 const router = express.Router();
 
@@ -19,8 +19,7 @@ router.post(
   "/:id/applications",
   authenticate,
   authorize("DEVELOPER"),
-  uploadCV,
-  submitApplication,
+  withCVUpload(submitApplication),
 );
 
 export default router;

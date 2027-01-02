@@ -1,3 +1,4 @@
+import { withCVDownload } from "../middleware/download.middleware.js";
 import express from "express";
 
 import {
@@ -43,6 +44,9 @@ router.get("/applications", getEmployerApplications);
 
 router.patch("/applications/:id/status", updateApplicationStatus);
 
-router.get("/applications/:id/cv", downloadApplicationCV);
+router.get(
+  "/applications/:id/cv",
+  withCVDownload(downloadApplicationCV),
+);
 
 export default router;

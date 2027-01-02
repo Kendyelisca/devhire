@@ -1,8 +1,13 @@
+
 name: devhire-production
 
 services:
   clamav:
-    image: clamav/clamav:stable
+    image: devhire-clamav:local
+
+    build:
+      context: ./infra/clamav
+
     restart: unless-stopped
 
     volumes:

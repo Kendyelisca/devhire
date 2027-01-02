@@ -98,7 +98,13 @@ export const r2Storage = {
 
     const { client, bucket } = getClient();
 
+    const abortSignal = AbortSignal.timeout(30000);
+
     let body;
+
+    function abortBody() {
+      body?.destroy?.();
+    }
 
     try {
       const result = await client.send(
@@ -107,11 +113,17 @@ export const r2Storage = {
           Key: key,
         }),
         {
-          abortSignal: AbortSignal.timeout(30000),
+          abortSignal,
         },
       );
 
       body = result.Body;
+
+      abortSignal.addEventListener("abort", abortBody, {
+        once: true,
+      });
+
+      abortSignal.throwIfAborted();
 
       if (
         !body ||
@@ -122,32 +134,42 @@ export const r2Storage = {
         throw storageError("Invalid stored CV.");
       }
 
-      const chunks = [];
-      let total = 0;
+      const buffer = Buffer.alloc(result.ContentLength);
+
+      let offset = 0;
 
       for await (const chunk of body) {
-        const buffer = Buffer.from(chunk);
+        abortSignal.throwIfAborted();
 
-        total += buffer.length;
+        const data = Buffer.isBuffer(chunk)
+          ? chunk
+          : Buffer.from(chunk);
 
-        if (total > MAX_CV_SIZE) {
-          throw storageError("Stored CV exceeds size limit.");
+        if (data.length > buffer.length - offset) {
+          throw storageError("Stored CV exceeds expected size.");
         }
 
-        chunks.push(buffer);
+        data.copy(buffer, offset);
+
+        offset += data.length;
       }
 
-      if (total !== result.ContentLength) {
+      abortSignal.throwIfAborted();
+
+      if (offset !== buffer.length) {
         throw storageError("Incomplete stored CV.");
       }
 
-      return Buffer.concat(chunks, total);
+      return buffer;
     } catch (error) {
       throw mapStorageError(error);
     } finally {
+      abortSignal.removeEventListener("abort", abortBody);
+
       body?.destroy?.();
     }
   },
+
 
   async remove(key) {
     validateStorageKey(key);

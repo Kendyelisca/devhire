@@ -127,6 +127,10 @@ export const downloadApplicationCV = async (req, res, next) => {
       applicationId,
     );
 
+    if (res.destroyed || res.writableEnded) {
+      return;
+    }
+
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cross-Origin-Resource-Policy", "same-site");
